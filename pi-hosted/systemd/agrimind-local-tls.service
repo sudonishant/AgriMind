@@ -1,0 +1,6 @@
+[Unit]
+Description=AgriMind localhost certificate maintenance
+[Service]
+Type=oneshot
+ExecStart=/opt/agrimind/local-tls.sh
+UMask=0077

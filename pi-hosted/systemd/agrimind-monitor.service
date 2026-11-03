@@ -1,0 +1,22 @@
+[Unit]
+Description=AgriMind single-owner camera and local detector
+After=local-fs.target
+[Service]
+User=agrimind
+Group=agrimind
+WorkingDirectory=/opt/agrimind/backend
+EnvironmentFile=/etc/agrimind/agrimind.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/agrimind/venv/bin/python /opt/agrimind/backend/edge_offline_monitor.py
+Restart=on-failure
+RestartSec=5
+UMask=0027
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+RuntimeDirectory=agrimind-edge
+RuntimeDirectoryMode=0750
+ReadWritePaths=/var/lib/agrimind-edge /run/agrimind-edge
+[Install]
+WantedBy=multi-user.target

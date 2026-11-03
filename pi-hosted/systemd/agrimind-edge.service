@@ -1,0 +1,21 @@
+[Unit]
+Description=AgriMind loopback HTTPS camera edge
+After=agrimind-monitor.service
+Wants=agrimind-monitor.service
+[Service]
+User=agrimind
+Group=agrimind
+WorkingDirectory=/opt/agrimind/backend
+EnvironmentFile=/etc/agrimind/agrimind.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/agrimind/venv/bin/gunicorn --bind 127.0.0.1:8443 --workers 1 --threads 8 --timeout 660 --certfile /etc/agrimind/tls/localhost.crt --keyfile /etc/agrimind/tls/localhost.key --error-logfile - pi_edge_script:app
+Restart=on-failure
+RestartSec=5
+UMask=0027
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/agrimind-edge
+[Install]
+WantedBy=multi-user.target

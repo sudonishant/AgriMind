@@ -1,0 +1,33 @@
+[Unit]
+Description=AgriMind offline animal detection and event outbox
+After=local-fs.target
+Wants=local-fs.target
+
+[Service]
+Type=simple
+User=agrimind
+Group=agrimind
+WorkingDirectory=/opt/agrimind/backend
+EnvironmentFile=-/etc/agrimind/edge.env
+Environment=EDGE_MODEL_PATH=/opt/agrimind/backend/models/yolox_nano.onnx
+Environment=EDGE_OUTBOX_DB=/var/lib/agrimind-edge/events.sqlite3
+Environment=EDGE_STATUS_PATH=/var/lib/agrimind-edge/status.json
+Environment=EDGE_SCAN_PATH=/run/agrimind-edge/scan.json
+Environment=EDGE_CAMERA=/dev/video0
+Environment=EDGE_HORN_ARMED=false
+ExecStart=/opt/agrimind/venv/bin/python /opt/agrimind/backend/edge_offline_monitor.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/agrimind-edge /run/agrimind-edge
+RuntimeDirectory=agrimind-edge
+RuntimeDirectoryMode=0750
+DevicePolicy=closed
+DeviceAllow=/dev/video0 rw
+# GPIO device access is only needed after owner arms the output and installs a safe device rule.
+# Do not enable GPIO here or set EDGE_HORN_ARMED=true without that reviewed override.
+[Install]
+WantedBy=multi-user.target

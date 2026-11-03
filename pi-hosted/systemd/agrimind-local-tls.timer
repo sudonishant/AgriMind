@@ -1,0 +1,7 @@
+[Unit]
+Description=AgriMind monthly localhost certificate check
+[Timer]
+OnCalendar=monthly
+Persistent=true
+[Install]
+WantedBy=timers.target

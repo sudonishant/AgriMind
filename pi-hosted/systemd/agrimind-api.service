@@ -1,0 +1,21 @@
+[Unit]
+Description=AgriMind private API
+After=network-online.target agrimind-edge.service
+Wants=network-online.target agrimind-edge.service
+[Service]
+User=agrimind
+Group=agrimind
+WorkingDirectory=/opt/agrimind/backend
+EnvironmentFile=/etc/agrimind/agrimind.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/agrimind/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
+Restart=on-failure
+RestartSec=5
+UMask=0027
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/agrimind /var/lib/agrimind-edge
+[Install]
+WantedBy=multi-user.target

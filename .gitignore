@@ -1,0 +1,39 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+coverage/
+*.iml
+
+# Local Android toolchain and private release identity
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+android/.gradle/
+android/.cxx/
+
+# Secrets, local databases, caches and virtual environments
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+*.log
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
