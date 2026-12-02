@@ -1,340 +1,402 @@
-import 'dart:convert';
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
-import 'package:http/http.dart' as http;
+/// The category of failure reported by [WeatherServiceException].
+enum WeatherServiceErrorKind {
+  invalidInput,
+  timeout,
+  http,
+  invalidResponse,
+}
 
+/// A failure while resolving a place or loading its forecast.
 class WeatherServiceException implements Exception {
+  const WeatherServiceException(
+    this.kind,
+    this.message, {
+    this.statusCode,
+    this.uri,
+    this.cause,
+  });
+
+  final WeatherServiceErrorKind kind;
   final String message;
-  const WeatherServiceException(this.message);
+  final int? statusCode;
+  final Uri? uri;
+  final Object? cause;
 
   @override
-  String toString() => message;
+  String toString() => 'WeatherServiceException: $message';
 }
 
-class WeatherHourlyPoint {
-  final String time;
-  final double tempC;
-  final int humidity;
-  final int rainProbPercent;
-  final double rainMm;
-
-  WeatherHourlyPoint({
-    required this.time,
-    required this.tempC,
-    required this.humidity,
-    required this.rainProbPercent,
-    required this.rainMm,
-  });
-}
-
-class WeatherForecastResult {
-  final String city;
-  final String region;
-  final double latitude;
-  final double longitude;
-  final double currentTempC;
-  final int currentHumidity;
-  final String condition;
-  final int maxRainProbability72h;
-  final double totalRainMm72h;
-  final String providerSource;
-  final List<WeatherHourlyPoint> timeline72h;
-
-  WeatherForecastResult({
-    required this.city,
-    required this.region,
+/// A geocoded place returned by Open-Meteo.
+class WeatherLocation {
+  const WeatherLocation({
+    required this.name,
     required this.latitude,
     required this.longitude,
-    required this.currentTempC,
-    required this.currentHumidity,
-    required this.condition,
-    required this.maxRainProbability72h,
-    required this.totalRainMm72h,
-    required this.providerSource,
-    required this.timeline72h,
+    this.country,
+    this.admin1,
+    this.timezone,
   });
+
+  final String name;
+  final double latitude;
+  final double longitude;
+  final String? country;
+  final String? admin1;
+  final String? timezone;
+
+  String get displayName => <String?>[name, admin1, country]
+      .whereType<String>()
+      .where((part) => part.isNotEmpty)
+      .join(', ');
 }
 
-/// Retrieves provider-backed forecast data through the AgriMind backend.
-/// No IP-location guess or synthetic weather fallback is used.
-class WeatherService {
-  static String _baseUrl = '';
-  static String _apiKey = '';
-  static http.Client _client = http.Client();
-  static const Duration _timeout = Duration(seconds: 12);
+/// Current weather measurements for a [WeatherLocation].
+class WeatherCurrent {
+  const WeatherCurrent({
+    required this.temperature,
+    required this.apparentTemperature,
+    required this.humidity,
+    required this.precipitation,
+    required this.windSpeed,
+    required this.weatherCode,
+  });
 
-  /// Called by the settings/state layer after reading the HTTPS URL and
-  /// user/gateway-scoped API key from device storage.
-  static void configure({
-    required String baseUrl,
-    required String apiKey,
-    http.Client? client,
-  }) {
-    _baseUrl = baseUrl.trim();
-    _apiKey = apiKey.trim();
-    if (client != null) _client = client;
+  final double temperature;
+  final double apparentTemperature;
+  final double humidity;
+  final double precipitation;
+  final double windSpeed;
+  final int weatherCode;
+}
+
+/// One day in a [WeatherForecast].
+class WeatherDaily {
+  const WeatherDaily({
+    required this.date,
+    required this.temperatureMax,
+    required this.temperatureMin,
+    required this.precipitationProbability,
+  });
+
+  final DateTime date;
+  final double temperatureMax;
+  final double temperatureMin;
+  final double precipitationProbability;
+}
+
+/// A location and its current plus daily Open-Meteo forecast.
+class WeatherForecast {
+  const WeatherForecast({
+    required this.location,
+    required this.current,
+    required this.daily,
+    required this.timezone,
+  });
+
+  final WeatherLocation location;
+  final WeatherCurrent current;
+  final List<WeatherDaily> daily;
+  final String timezone;
+}
+
+/// Loads weather without an API key using Open-Meteo's public HTTPS APIs.
+class WeatherService {
+  WeatherService({
+    HttpClient? client,
+    this.timeout = const Duration(seconds: 15),
+  }) : _client = client ?? (HttpClient()..connectionTimeout = timeout);
+
+  static const _geocodingEndpoint =
+      'https://geocoding-api.open-meteo.com/v1/search';
+  static const _forecastEndpoint = 'https://api.open-meteo.com/v1/forecast';
+
+  final HttpClient _client;
+  final Duration timeout;
+  bool _isClosed = false;
+
+  /// Resolves [placeName] and returns its current and seven-day forecast.
+  Future<WeatherForecast> fetchForecast(String placeName) async {
+    _ensureOpen();
+    final place = placeName.trim();
+    if (place.isEmpty) {
+      throw const WeatherServiceException(
+        WeatherServiceErrorKind.invalidInput,
+        'Place name must not be empty.',
+      );
+    }
+    if (place.length > 200) {
+      throw const WeatherServiceException(
+        WeatherServiceErrorKind.invalidInput,
+        'Place name must be 200 characters or fewer.',
+      );
+    }
+
+    final geocodingUri = Uri.parse(_geocodingEndpoint).replace(
+      queryParameters: <String, String>{
+        'name': place,
+        'count': '1',
+        'language': 'en',
+        'format': 'json',
+      },
+    );
+    final geocoding = await _getJson(geocodingUri);
+    final location = _parseLocation(geocoding, geocodingUri);
+
+    return _fetchAtLocation(location);
   }
 
-  static Uri _endpoint({
+  /// Loads a forecast for a farmer-saved field pin without reverse geocoding.
+  Future<WeatherForecast> fetchForecastAtCoordinates({
     required double latitude,
     required double longitude,
-    String? city,
-  }) {
-    final base = Uri.tryParse(_baseUrl);
-    if (base == null ||
-        base.scheme != 'https' ||
-        base.host.isEmpty ||
-        base.userInfo.isNotEmpty) {
+    required String label,
+  }) async {
+    _ensureOpen();
+    if (!latitude.isFinite ||
+        latitude < -90 ||
+        latitude > 90 ||
+        !longitude.isFinite ||
+        longitude < -180 ||
+        longitude > 180) {
       throw const WeatherServiceException(
-        'Weather is not configured. Set the HTTPS AgriMind backend URL in app settings.',
+        WeatherServiceErrorKind.invalidInput,
+        'Field coordinates are outside the valid range.',
       );
     }
-    if (_apiKey.isEmpty) {
-      throw const WeatherServiceException(
-        'Weather is not configured. Set the backend API key in secure app settings.',
-      );
-    }
-    final prefix = base.path.replaceFirst(RegExp(r'/+$'), '');
-    return base.replace(
-      path: '$prefix/api/weather',
-      queryParameters: {
-        'latitude': latitude.toString(),
-        'longitude': longitude.toString(),
-        if (city?.trim().isNotEmpty ?? false) 'city': city!.trim(),
-      },
-      fragment: null,
+    final location = WeatherLocation(
+      name: label.trim().isEmpty ? 'Saved field location' : label.trim(),
+      latitude: latitude,
+      longitude: longitude,
     );
+    return _fetchAtLocation(location);
   }
 
-  Future<WeatherForecastResult> fetchRealWeather({
-    double? manualLat,
-    double? manualLon,
-    String? manualCity,
-  }) async {
-    if (manualLat == null || manualLon == null) {
-      throw const WeatherServiceException(
-        'Weather is unavailable because no verified field location was provided. Set latitude and longitude first.',
-      );
-    }
-    if (!manualLat.isFinite ||
-        manualLat < -90 ||
-        manualLat > 90 ||
-        !manualLon.isFinite ||
-        manualLon < -180 ||
-        manualLon > 180) {
-      throw const WeatherServiceException(
-        'Invalid field location. Latitude must be −90…90 and longitude −180…180.',
-      );
-    }
-
-    final uri = _endpoint(
-      latitude: manualLat,
-      longitude: manualLon,
-      city: manualCity,
+  Future<WeatherForecast> _fetchAtLocation(WeatherLocation location) async {
+    final forecastUri = Uri.parse(_forecastEndpoint).replace(
+      queryParameters: <String, String>{
+        'latitude': location.latitude.toString(),
+        'longitude': location.longitude.toString(),
+        'current':
+            'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,wind_speed_10m,weather_code',
+        'daily':
+            'temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+        'timezone': 'auto',
+        'forecast_days': '7',
+      },
     );
+    final forecast = await _getJson(forecastUri);
+    return _parseForecast(forecast, forecastUri, location);
+  }
+
+  Future<dynamic> _getJson(Uri uri) async {
     try {
-      final response = await _client
-          .get(
-            uri,
-            headers: {'X-API-Key': _apiKey, 'Accept': 'application/json'},
-          )
-          .timeout(_timeout);
-      if (response.statusCode == 401 || response.statusCode == 403) {
-        throw const WeatherServiceException(
-          'The AgriMind backend rejected its API key. Check secure app settings.',
-        );
-      }
-      if (response.statusCode == 404) {
-        throw const WeatherServiceException(
-          'The weather proxy endpoint is unavailable on this backend.',
-        );
-      }
-      if (response.statusCode != 200) {
+      final request = await _client.getUrl(uri).timeout(timeout);
+      request.followRedirects = false;
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      final response = await request.close().timeout(timeout);
+      final body = await utf8.decoder.bind(response).join().timeout(timeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
         throw WeatherServiceException(
-          _httpError(response.statusCode, response.body),
+          WeatherServiceErrorKind.http,
+          'Open-Meteo returned HTTP ${response.statusCode}.',
+          statusCode: response.statusCode,
+          uri: uri,
         );
       }
-
-      final data = jsonDecode(utf8.decode(response.bodyBytes));
-      if (data is! Map<String, dynamic>) {
-        throw const WeatherServiceException(
-          'Weather provider returned an invalid response.',
-        );
-      }
-      if (data['available'] != true) {
+      try {
+        return jsonDecode(body);
+      } on FormatException catch (error) {
         throw WeatherServiceException(
-          _detail(data['detail'] ?? data['message'] ?? data['code']) ??
-              'Weather forecast is unavailable.',
+          WeatherServiceErrorKind.invalidResponse,
+          'Open-Meteo returned invalid JSON.',
+          uri: uri,
+          cause: error,
         );
       }
-
-      final latitude = _number(data, 'latitude');
-      final longitude = _number(data, 'longitude');
-      if (latitude < -90 ||
-          latitude > 90 ||
-          longitude < -180 ||
-          longitude > 180) {
-        throw const WeatherServiceException(
-          'Weather backend returned invalid coordinates.',
-        );
-      }
-      final humidity = _integer(data, 'current_humidity');
-      final probability = _integer(data, 'max_rain_probability_72h');
-      final totalRain = _number(data, 'total_rain_mm_72h');
-      final currentTemp = _number(data, 'current_temp_c');
-      if (currentTemp < -100 ||
-          currentTemp > 70 ||
-          humidity < 0 ||
-          humidity > 100 ||
-          probability < 0 ||
-          probability > 100 ||
-          totalRain < 0 ||
-          totalRain > 144000) {
-        throw const WeatherServiceException(
-          'Weather backend returned out-of-range forecast values.',
-        );
-      }
-
-      final rawTimeline = data['timeline_72h'];
-      if (rawTimeline is! List) {
-        throw const WeatherServiceException(
-          'Weather backend did not return a forecast timeline.',
-        );
-      }
-      final timeline = rawTimeline
-          .map((dynamic rawPoint) {
-            if (rawPoint is! Map<String, dynamic>) {
-              throw const WeatherServiceException(
-                'Weather backend returned an invalid forecast sample.',
-              );
-            }
-            final pointHumidity = _integer(rawPoint, 'humidity');
-            final pointProbability = _integer(
-              rawPoint,
-              'rain_probability_percent',
-            );
-            final temp = _number(rawPoint, 'temp_c');
-            final rain = _number(rawPoint, 'rain_mm');
-            if (temp < -100 ||
-                temp > 70 ||
-                pointHumidity < 0 ||
-                pointHumidity > 100 ||
-                pointProbability < 0 ||
-                pointProbability > 100 ||
-                rain < 0 ||
-                rain > 2000) {
-              throw const WeatherServiceException(
-                'Weather backend returned out-of-range hourly values.',
-              );
-            }
-            return WeatherHourlyPoint(
-              time: _string(rawPoint, 'time'),
-              tempC: temp,
-              humidity: pointHumidity,
-              rainProbPercent: pointProbability,
-              rainMm: rain,
-            );
-          })
-          .toList(growable: false);
-      if (timeline.isEmpty) {
-        throw const WeatherServiceException(
-          'Weather backend returned no forecast samples.',
-        );
-      }
-
-      return WeatherForecastResult(
-        city: _string(data, 'city'),
-        region: (data['region'] as String?) ?? '',
-        latitude: latitude,
-        longitude: longitude,
-        currentTempC: currentTemp,
-        currentHumidity: humidity,
-        condition: _string(data, 'condition'),
-        maxRainProbability72h: probability,
-        totalRainMm72h: totalRain,
-        providerSource: _string(data, 'source'),
-        timeline72h: timeline,
-      );
     } on WeatherServiceException {
       rethrow;
-    } on TimeoutException {
-      throw const WeatherServiceException(
-        'Weather request timed out. Please try again.',
-      );
-    } on http.ClientException {
-      throw const WeatherServiceException(
-        'Could not connect to the AgriMind weather service. Check your internet connection.',
-      );
-    } on FormatException {
-      throw const WeatherServiceException(
-        'Weather service returned malformed data.',
-      );
-    } catch (error) {
-      if (error.toString().contains('TimeoutException')) {
-        throw const WeatherServiceException(
-          'Weather request timed out. Please try again.',
-        );
-      }
-      throw const WeatherServiceException(
-        'Weather request failed. Please try again later.',
-      );
-    }
-  }
-
-  static String? _detail(dynamic detail) {
-    if (detail is String && detail.trim().isNotEmpty) return detail.trim();
-    if (detail is Map) {
-      final message = detail['message'] ?? detail['code'];
-      if (message is String && message.trim().isNotEmpty) return message.trim();
-    }
-    return null;
-  }
-
-  static String _httpError(int statusCode, String body) {
-    try {
-      final decoded = jsonDecode(body);
-      if (decoded is Map) {
-        final message = _detail(
-          decoded['detail'] ?? decoded['message'] ?? decoded['code'],
-        );
-        if (message != null) return message;
-      }
-    } catch (_) {}
-    if (statusCode == 503) {
-      return 'Weather forecast service is not configured on the AgriMind backend.';
-    }
-    return 'Weather request failed (HTTP $statusCode).';
-  }
-
-  static num _requiredNum(Map<dynamic, dynamic> data, String key) {
-    final value = data[key];
-    if (value is! num || !value.toDouble().isFinite) {
+    } on TimeoutException catch (error) {
       throw WeatherServiceException(
-        'Weather service omitted or returned invalid "$key".',
+        WeatherServiceErrorKind.timeout,
+        'The weather request timed out.',
+        uri: uri,
+        cause: error,
       );
+    } on SocketException catch (error) {
+      throw WeatherServiceException(
+        WeatherServiceErrorKind.http,
+        'Could not connect to Open-Meteo.',
+        uri: uri,
+        cause: error,
+      );
+    } on HttpException catch (error) {
+      throw WeatherServiceException(
+        WeatherServiceErrorKind.http,
+        'The weather request failed.',
+        uri: uri,
+        cause: error,
+      );
+    }
+  }
+
+  WeatherLocation _parseLocation(dynamic payload, Uri uri) {
+    if (payload is! Map<String, dynamic> || payload['results'] is! List) {
+      _invalidResponse('Geocoding response has no results list.', uri);
+    }
+    final results = payload['results'] as List<dynamic>;
+    if (results.isEmpty || results.first is! Map<String, dynamic>) {
+      throw WeatherServiceException(
+        WeatherServiceErrorKind.invalidResponse,
+        'No place was found for the requested name.',
+        uri: uri,
+      );
+    }
+    final result = results.first as Map<String, dynamic>;
+    return WeatherLocation(
+      name: _requiredString(result, 'name', uri),
+      latitude: _requiredDouble(result, 'latitude', uri),
+      longitude: _requiredDouble(result, 'longitude', uri),
+      country: _optionalString(result, 'country'),
+      admin1: _optionalString(result, 'admin1'),
+      timezone: _optionalString(result, 'timezone'),
+    );
+  }
+
+  WeatherForecast _parseForecast(
+    dynamic payload,
+    Uri uri,
+    WeatherLocation location,
+  ) {
+    if (payload is! Map<String, dynamic>) {
+      _invalidResponse('Forecast response is not a JSON object.', uri);
+    }
+    final current = payload['current'];
+    final daily = payload['daily'];
+    if (current is! Map<String, dynamic> || daily is! Map<String, dynamic>) {
+      _invalidResponse(
+          'Forecast response is missing current or daily data.', uri);
+    }
+    final currentData = WeatherCurrent(
+      temperature: _requiredDouble(current, 'temperature_2m', uri),
+      apparentTemperature:
+          _requiredDouble(current, 'apparent_temperature', uri),
+      humidity: _requiredDouble(current, 'relative_humidity_2m', uri),
+      precipitation: _requiredDouble(current, 'precipitation', uri),
+      windSpeed: _requiredDouble(current, 'wind_speed_10m', uri),
+      weatherCode: _requiredInt(current, 'weather_code', uri),
+    );
+
+    final dates = _requiredList(daily, 'time', uri);
+    final max = _requiredList(daily, 'temperature_2m_max', uri);
+    final min = _requiredList(daily, 'temperature_2m_min', uri);
+    final probability =
+        _requiredList(daily, 'precipitation_probability_max', uri);
+    if (dates.length != max.length ||
+        dates.length != min.length ||
+        dates.length != probability.length) {
+      _invalidResponse('Daily forecast arrays have inconsistent lengths.', uri);
+    }
+    final days = <WeatherDaily>[];
+    for (var index = 0; index < dates.length; index++) {
+      final rawDate = dates[index];
+      if (rawDate is! String) {
+        _invalidResponse('Daily forecast contains an invalid date.', uri);
+      }
+      final date = DateTime.tryParse(rawDate);
+      if (date == null) {
+        _invalidResponse('Daily forecast contains an invalid date.', uri);
+      }
+      days.add(WeatherDaily(
+        date: date,
+        temperatureMax: _listDouble(max, index, 'temperature_2m_max', uri),
+        temperatureMin: _listDouble(min, index, 'temperature_2m_min', uri),
+        precipitationProbability: _listDouble(
+            probability, index, 'precipitation_probability_max', uri),
+      ));
+    }
+    return WeatherForecast(
+      location: location,
+      current: currentData,
+      daily: List<WeatherDaily>.unmodifiable(days),
+      timezone: _requiredString(payload, 'timezone', uri),
+    );
+  }
+
+  static List<dynamic> _requiredList(
+      Map<String, dynamic> data, String key, Uri uri) {
+    final value = data[key];
+    if (value is! List<dynamic>) {
+      _invalidResponse('Forecast field "$key" is missing or invalid.', uri);
     }
     return value;
   }
 
-  static double _number(Map<dynamic, dynamic> data, String key) =>
-      _requiredNum(data, key).toDouble();
-  static int _integer(Map<dynamic, dynamic> data, String key) {
-    final value = _requiredNum(data, key);
-    if (value.toInt() != value) {
-      throw WeatherServiceException(
-        'Weather service returned a non-integer value for "$key".',
-      );
+  static String _requiredString(
+      Map<String, dynamic> data, String key, Uri uri) {
+    final value = data[key];
+    if (value is! String || value.trim().isEmpty) {
+      _invalidResponse('Response field "$key" is missing or invalid.', uri);
+    }
+    return value;
+  }
+
+  static String? _optionalString(Map<String, dynamic> data, String key) {
+    final value = data[key];
+    return value is String && value.trim().isNotEmpty ? value : null;
+  }
+
+  static double _requiredDouble(
+      Map<String, dynamic> data, String key, Uri uri) {
+    final value = data[key];
+    if (value is! num || !value.isFinite) {
+      _invalidResponse('Response field "$key" is missing or invalid.', uri);
+    }
+    return value.toDouble();
+  }
+
+  static int _requiredInt(Map<String, dynamic> data, String key, Uri uri) {
+    final value = data[key];
+    if (value is! num || !value.isFinite || value % 1 != 0) {
+      _invalidResponse('Response field "$key" is missing or invalid.', uri);
     }
     return value.toInt();
   }
 
-  static String _string(Map<dynamic, dynamic> data, String key) {
-    final value = data[key];
-    if (value is! String || value.trim().isEmpty) {
-      throw WeatherServiceException(
-        'Weather service omitted or returned invalid "$key".',
-      );
+  static double _listDouble(
+      List<dynamic> data, int index, String key, Uri uri) {
+    final value = data[index];
+    if (value is! num || !value.isFinite) {
+      _invalidResponse('Forecast field "$key" contains an invalid value.', uri);
     }
-    return value.trim();
+    return value.toDouble();
   }
+
+  static Never _invalidResponse(String message, Uri uri) {
+    throw WeatherServiceException(
+      WeatherServiceErrorKind.invalidResponse,
+      message,
+      uri: uri,
+    );
+  }
+
+  void _ensureOpen() {
+    if (_isClosed) {
+      throw StateError('WeatherService has been closed.');
+    }
+  }
+
+  /// Closes the underlying [HttpClient]. The operation is idempotent.
+  void close() {
+    if (!_isClosed) {
+      _isClosed = true;
+      _client.close(force: true);
+    }
+  }
+
+  /// Alias for callers that use Flutter's common disposable naming.
+  void dispose() => close();
 }

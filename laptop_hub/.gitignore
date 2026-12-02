@@ -1,0 +1,7 @@
+.env.laptop
+data/ai_secrets.json
+data/wa_session/
+data/*.log
+data/tunnel_url.txt
+__pycache__/
+wa_qr_bridge/node_modules/

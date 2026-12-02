@@ -1,0 +1,8 @@
+{
+  "name": "agrimind-ai-slate",
+  "version": "2.4.0",
+  "private": true,
+  "scripts": {
+    "build": "echo 'Static bundle ready'"
+  }
+}

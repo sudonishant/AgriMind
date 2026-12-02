@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+HUB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(dirname "$HUB_DIR")"
+VENV_PY="$PROJECT_ROOT/.venv-laptop/bin/python"
+ENV_FILE="$HUB_DIR/.env.laptop"
+DATA_DIR="$HUB_DIR/data"
+WA_DIR="$HUB_DIR/wa_qr_bridge"
+mkdir -p "$DATA_DIR"
+
+if [ ! -x "$VENV_PY" ]; then
+  echo "ERROR: Missing Python virtualenv at $VENV_PY"
+  exit 1
+fi
+
+if [ ! -f "$ENV_FILE" ]; then
+  TOKEN="$("$VENV_PY" -c 'import secrets; print(secrets.token_urlsafe(32))')"
+  cat > "$ENV_FILE" <<EOF
+AGRIMIND_PI_HOST=0.0.0.0
+AGRIMIND_PI_PORT=8080
+AGRIMIND_PI_DEVICE_ID=laptop-hub-01
+AGRIMIND_CAMERA_DEVICE=/dev/video0
+AGRIMIND_PI_TOKEN=$TOKEN
+EOF
+  chmod 600 "$ENV_FILE"
+  echo "[INIT] Created secure local environment file at $ENV_FILE (mode 0600)."
+fi
+
+set -a
+# shellcheck disable=SC1090
+source "$ENV_FILE"
+set +a
+
+PORT="${AGRIMIND_PI_PORT:-8080}"
+export NO_PROXY="${NO_PROXY:+$NO_PROXY,}127.0.0.1,localhost,::1,esp32.local"
+export no_proxy="$NO_PROXY"
+LAN_IP="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}' || echo 127.0.0.1)"
+
+rm -f "$DATA_DIR/tunnel_url.txt"
+TUNNEL_PID=""
+WA_PID=""
+SERVER_PID=""
+
+cleanup() {
+  for p in "$SERVER_PID" "$WA_PID" "$TUNNEL_PID"; do
+    if [ -n "$p" ] && kill -0 "$p" 2>/dev/null; then
+      kill "$p" 2>/dev/null || true
+    fi
+  done
+}
+trap cleanup EXIT INT TERM
+
+PERMANENT_URL="${AGRIMIND_TUNNEL_URL:-https://agrimind.neeshant.in}"
+PERMANENT_NAME="${AGRIMIND_TUNNEL_NAME:-agrimind-hub}"
+
+if [ -n "${AGRIMIND_TUNNEL_TOKEN:-}" ] && command -v cloudflared >/dev/null 2>&1; then
+  echo "[TUNNEL] Starting PERMANENT Cloudflare Named Tunnel ($PERMANENT_URL) -> http://127.0.0.1:$PORT ..."
+  cloudflared tunnel --no-autoupdate --protocol http2 run --token "$AGRIMIND_TUNNEL_TOKEN" > "$DATA_DIR/cloudflared.log" 2>&1 &
+  TUNNEL_PID=$!
+  echo "$PERMANENT_URL" > "$DATA_DIR/tunnel_url.txt"
+  echo "[TUNNEL] Permanent HTTPS URL: $PERMANENT_URL"
+elif [ -f "$HOME/.cloudflared/cert.pem" ] && command -v cloudflared >/dev/null 2>&1; then
+  echo "[TUNNEL] Fetching token for '$PERMANENT_NAME' ($PERMANENT_URL)..."
+  CF_RUN_TOK="$(cloudflared tunnel token "$PERMANENT_NAME" 2>/dev/null || true)"
+  if [ -n "$CF_RUN_TOK" ]; then
+    cloudflared tunnel --no-autoupdate --protocol http2 run --token "$CF_RUN_TOK" > "$DATA_DIR/cloudflared.log" 2>&1 &
+    TUNNEL_PID=$!
+    echo "$PERMANENT_URL" > "$DATA_DIR/tunnel_url.txt"
+    echo "[TUNNEL] Permanent HTTPS URL: $PERMANENT_URL"
+  fi
+elif [ -n "${NGROK_DOMAIN:-}" ] && command -v ngrok >/dev/null 2>&1; then
+  echo "[TUNNEL] Starting PERMANENT Ngrok Static Domain ($NGROK_DOMAIN) -> http://127.0.0.1:$PORT ..."
+  ngrok http "--url=$NGROK_DOMAIN" "$PORT" --log=stdout > "$DATA_DIR/cloudflared.log" 2>&1 &
+  TUNNEL_PID=$!
+  URL="https://${NGROK_DOMAIN#https://}"
+  echo "$URL" > "$DATA_DIR/tunnel_url.txt"
+  echo "[TUNNEL] Permanent HTTPS URL: $URL"
+elif command -v tailscale >/dev/null 2>&1 && tailscale status >/dev/null 2>&1; then
+  TS_HOST="$(tailscale status --json 2>/dev/null | "$VENV_PY" -c 'import json,sys; print((json.load(sys.stdin).get("Self",{}).get("DNSName","")).rstrip("."))' 2>/dev/null || true)"
+  if [ -n "$TS_HOST" ]; then
+    tailscale funnel --bg "$PORT" >/dev/null 2>&1 || true
+    URL="https://$TS_HOST"
+    echo "$URL" > "$DATA_DIR/tunnel_url.txt"
+    echo "[TUNNEL] Permanent Tailscale Funnel URL: $URL"
+  fi
+elif command -v cloudflared >/dev/null 2>&1; then
+  echo "[TUNNEL] Starting Cloudflare HTTPS Tunnel (HTTP/2 mode for mobile hotspots) -> http://127.0.0.1:$PORT ..."
+  for attempt in 1 2 3; do
+    cloudflared tunnel --no-autoupdate --protocol http2 --url "http://127.0.0.1:$PORT" > "$DATA_DIR/cloudflared.log" 2>&1 &
+    TUNNEL_PID=$!
+    URL=""
+    for _ in $(seq 1 24); do
+      URL="$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$DATA_DIR/cloudflared.log" | head -n 1 || true)"
+      if [ -n "$URL" ]; then
+        echo "$URL" > "$DATA_DIR/tunnel_url.txt"
+        echo "[TUNNEL] Live HTTPS URL: $URL"
+        break
+      fi
+      if ! kill -0 "$TUNNEL_PID" 2>/dev/null; then
+        break
+      fi
+      sleep 0.5
+    done
+    if [ -n "$URL" ]; then
+      break
+    fi
+    if [ -n "$TUNNEL_PID" ] && kill -0 "$TUNNEL_PID" 2>/dev/null; then
+      kill "$TUNNEL_PID" 2>/dev/null || true
+    fi
+    TUNNEL_PID=""
+    echo "[TUNNEL] Attempt $attempt timed out, retrying..."
+    sleep 2
+  done
+fi
+
+if command -v node >/dev/null 2>&1 && [ -d "$WA_DIR/node_modules" ]; then
+  echo "[WA-BRIDGE] Starting Hermes-style WhatsApp QR bridge on http://127.0.0.1:8095 ..."
+  WA_HUB_URL="http://127.0.0.1:$PORT" WA_BRIDGE_PORT=8095 node "$WA_DIR/bridge.mjs" > "$DATA_DIR/wa_bridge.log" 2>&1 &
+  WA_PID=$!
+fi
+
+echo "[SERVER] Dashboard: http://127.0.0.1:$PORT  |  LAN (App HTTP): http://$LAN_IP:$PORT"
+"$VENV_PY" -u "$HUB_DIR/laptop_server.py" --host "${AGRIMIND_PI_HOST:-0.0.0.0}" --port "$PORT" &
+SERVER_PID=$!
+wait "$SERVER_PID"

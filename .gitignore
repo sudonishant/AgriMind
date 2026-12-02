@@ -22,6 +22,15 @@ android/.cxx/
 **/.env
 **/.env.*
 !**/.env.example
+!**/.env.laptop.example
+laptop_hub/.env.laptop
+laptop_hub/data/
+laptop_hub/models/*.onnx
+laptop_hub/wa_qr_bridge/node_modules/
+laptop_hub/wa_qr_bridge/wa_auth/
+.venv-laptop/
+*.pem
+__pycache__/
 **/__pycache__/
 *.py[cod]
 .pytest_cache/

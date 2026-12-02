@@ -1,0 +1,30 @@
+[Unit]
+Description=AgriMind v2 hardware-free private API
+After=network.target
+
+[Service]
+Type=simple
+User=agrimind-v2
+Group=agrimind-v2
+WorkingDirectory=/opt/agrimind-v2-safe
+EnvironmentFile=/etc/agrimind-v2/pi.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 /opt/agrimind-v2-safe/agrimind_pi.py
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/lib/agrimind-v2 /var/lib/agrimind-edge/safety-history
+
+[Install]
+WantedBy=multi-user.target

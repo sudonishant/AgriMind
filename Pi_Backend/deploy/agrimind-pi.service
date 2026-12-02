@@ -1,0 +1,22 @@
+[Unit]
+Description=AgriMind Pi safe baseline API
+After=network.target
+
+[Service]
+Type=simple
+User=agrimind
+Group=agrimind
+WorkingDirectory=/opt/agrimind_pi
+EnvironmentFile=/etc/agrimind/pi.env
+ExecStart=/usr/bin/python3 /opt/agrimind_pi/agrimind_pi.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/agrimind
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
