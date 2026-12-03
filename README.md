@@ -1,4 +1,4 @@
-# AgriMind AI (`v2.4.0+10`)
+  # AgriMind AI (`v2.4.0+10`)
 
 Complete edge-AI farm security, irrigation automation, bio-acoustic wildlife deterrence, live phone-to-speaker megaphone, and WhatsApp bot platform built with **Flutter (Android)**, **Python OpenCV/YOLOX-S Laptop Hub**, **ESP32 (Soil Moisture + Water Pump Relay)**, **Baileys WhatsApp Bridge**, **Cloudflare Named Tunnel**, and **Zoho Catalyst Slate UI**.
 
