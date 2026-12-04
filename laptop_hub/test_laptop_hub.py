@@ -21,6 +21,17 @@ from laptop_server import build_laptop_server  # noqa: E402
 from openrouter_ai import OpenRouterPool  # noqa: E402
 from whatsapp_bot import WhatsAppController  # noqa: E402
 
+try:  # Optional vision stack: skip rather than error when it is not installed.
+    import cv2  # noqa: F401
+    import numpy  # noqa: F401
+    HAS_VISION = True
+except Exception:  # pragma: no cover
+    HAS_VISION = False
+
+requires_vision = unittest.skipUnless(
+    HAS_VISION, "OpenCV/NumPy not installed (pip install -r laptop_hub/requirements.txt)"
+)
+
 
 class FakeAudioManager(LaptopAudioManager):
     """Test double simulating PipeWire speaker without spawning real audio."""
@@ -202,6 +213,7 @@ class LaptopHubTests(unittest.TestCase):
         self.assertTrue(body["accepted"])
         self.assertEqual(body["state"], "on")
 
+    @requires_vision
     def test_offline_yolox_detection_endpoint_without_gemini_key(self):
         import cv2
         import numpy as np
@@ -272,26 +284,80 @@ class LaptopHubTests(unittest.TestCase):
         self.assertEqual(st_cfg, 200)
         self.assertTrue(json.loads(raw_cfg)["auto_alert_enabled"])
 
-        # 3. Twilio webhook form post -> TwiML XML
+        # 3. Twilio webhook form post -> TwiML XML, only when correctly signed.
+        import base64
+        import hashlib
+        import hmac as hmac_mod
         import http.client
+        import os
         import urllib.parse
 
-        form = urllib.parse.urlencode({"From": "whatsapp:+919800000001", "Body": "pump off"}).encode("utf-8")
-        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
-        try:
-            conn.request(
-                "POST",
-                "/api/whatsapp/webhook",
-                form,
-                {"Content-Type": "application/x-www-form-urlencoded", "Content-Length": str(len(form))},
-            )
-            resp = conn.getresponse()
-            xml_body = resp.read().decode("utf-8")
-            self.assertEqual(resp.status, 200)
+        params = {"From": "whatsapp:+919800000001", "Body": "pump off"}
+        form = urllib.parse.urlencode(params).encode("utf-8")
+        path = "/api/whatsapp/webhook"
+        signed_url = f"http://127.0.0.1:{self.port}{path}"
+        auth_token = "twilio-test-auth-token"
+
+        def twilio_signature(url):
+            payload = url + "".join(f"{k}{params[k]}" for k in sorted(params))
+            digest = hmac_mod.new(auth_token.encode(), payload.encode(), hashlib.sha1).digest()
+            return base64.b64encode(digest).decode()
+
+        def post_form(headers):
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
+            try:
+                conn.request("POST", path, form, headers)
+                resp = conn.getresponse()
+                return resp.status, resp.read().decode("utf-8")
+            finally:
+                conn.close()
+
+        base_headers = {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Content-Length": str(len(form)),
+        }
+        allow_env = {
+            "WHATSAPP_TWILIO_AUTH_TOKEN": auth_token,
+            "WHATSAPP_ALLOWED_PHONES": "+919800000001",
+        }
+
+        # Unconfigured webhook must fail closed, not execute the command.
+        with patch.dict(os.environ, {"WHATSAPP_TWILIO_AUTH_TOKEN": ""}, clear=False):
+            status_none, body_none = post_form(base_headers)
+            self.assertEqual(status_none, 503)
+            self.assertIn("twilio_webhook_not_configured", body_none)
+
+        # Configured but unsigned/forged requests are rejected.
+        with patch.dict(os.environ, allow_env, clear=False):
+            status_unsigned, body_unsigned = post_form(base_headers)
+            self.assertEqual(status_unsigned, 401)
+            self.assertIn("invalid_twilio_signature", body_unsigned)
+
+            signed_headers = dict(base_headers, **{"X-Twilio-Signature": twilio_signature(signed_url)})
+            status_ok, xml_body = post_form(signed_headers)
+            self.assertEqual(status_ok, 200)
             self.assertIn("<Message>", xml_body)
             self.assertIn("Pump STOPPED", xml_body)
-        finally:
-            conn.close()
+
+            # A sender outside the allowlist is refused even with a valid signature.
+            stranger = {"From": "whatsapp:+919000000009", "Body": "pump on"}
+            payload = signed_url + "".join(f"{k}{stranger[k]}" for k in sorted(stranger))
+            stranger_sig = base64.b64encode(
+                hmac_mod.new(auth_token.encode(), payload.encode(), hashlib.sha1).digest()
+            ).decode()
+            stranger_form = urllib.parse.urlencode(stranger).encode("utf-8")
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
+            try:
+                conn.request("POST", path, stranger_form, {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "Content-Length": str(len(stranger_form)),
+                    "X-Twilio-Signature": stranger_sig,
+                })
+                resp = conn.getresponse()
+                self.assertEqual(resp.status, 403)
+                resp.read()
+            finally:
+                conn.close()
 
         # 4. Meta webhook challenge
         with patch.dict("os.environ", {"WHATSAPP_VERIFY_TOKEN": "verify-123"}, clear=False):
@@ -303,6 +369,7 @@ class LaptopHubTests(unittest.TestCase):
             self.assertEqual(st_ch, 200)
             self.assertEqual(raw_ch.decode("utf-8"), "998877")
 
+    @requires_vision
     def test_siren_70_to_80_gate_and_leaf_health(self):
         import numpy as np
         from vision_engine import ThreatConfirmationGate, analyze_leaf_health

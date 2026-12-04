@@ -9,20 +9,16 @@ DATA_DIR="$HUB_DIR/data"
 WA_DIR="$HUB_DIR/wa_qr_bridge"
 mkdir -p "$DATA_DIR"
 
+# Bootstrap the virtualenv on first run so a fresh clone works on any computer.
 if [ ! -x "$VENV_PY" ]; then
-  echo "ERROR: Missing Python virtualenv at $VENV_PY"
-  exit 1
+  echo "[INIT] Creating Python virtualenv at $PROJECT_ROOT/.venv-laptop ..."
+  python3 -m venv "$PROJECT_ROOT/.venv-laptop"
+  "$VENV_PY" -m pip install --upgrade pip >/dev/null
+  "$VENV_PY" -m pip install -r "$HUB_DIR/requirements.txt"
 fi
 
 if [ ! -f "$ENV_FILE" ]; then
-  TOKEN="$("$VENV_PY" -c 'import secrets; print(secrets.token_urlsafe(32))')"
-  cat > "$ENV_FILE" <<EOF
-AGRIMIND_PI_HOST=0.0.0.0
-AGRIMIND_PI_PORT=8080
-AGRIMIND_PI_DEVICE_ID=laptop-hub-01
-AGRIMIND_CAMERA_DEVICE=/dev/video0
-AGRIMIND_PI_TOKEN=$TOKEN
-EOF
+  "$VENV_PY" "$HUB_DIR/bootstrap_env.py" "$ENV_FILE" laptop-hub-01
   chmod 600 "$ENV_FILE"
   echo "[INIT] Created secure local environment file at $ENV_FILE (mode 0600)."
 fi
@@ -51,7 +47,9 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-PERMANENT_URL="${AGRIMIND_TUNNEL_URL:-https://agrimind.neeshant.in}"
+# No personal domain is baked in. Set AGRIMIND_TUNNEL_URL to your own hostname;
+# otherwise the hub reports the LAN address and any quick-tunnel URL it obtains.
+PERMANENT_URL="${AGRIMIND_TUNNEL_URL:-}"
 PERMANENT_NAME="${AGRIMIND_TUNNEL_NAME:-agrimind-hub}"
 
 if [ -n "${AGRIMIND_TUNNEL_TOKEN:-}" ] && command -v cloudflared >/dev/null 2>&1; then

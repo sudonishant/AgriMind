@@ -11,6 +11,7 @@ import time
 import base64
 import binascii
 import mimetypes
+from contextlib import asynccontextmanager
 from datetime import timedelta
 from datetime import datetime, timezone
 from typing import Optional, Literal
@@ -40,7 +41,21 @@ if MODE not in {"simulation", "hardware"}:
     raise RuntimeError("AGRIMIND_MODE must be 'simulation' or 'hardware'")
 SIMULATION = MODE == "simulation"
 
-app = FastAPI(title="AgriMind API", description="Authenticated farm telemetry and audit API", version=VERSION)
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Modern lifespan handler (replaces deprecated @app.on_event hooks)."""
+    init_db()
+    alerting.init_alert_db()
+    alerting.get_frame = pi_camera_jpeg
+    alerting.service.start()
+    try:
+        yield
+    finally:
+        alerting.service.stop()
+
+
+app = FastAPI(title="AgriMind API", description="Authenticated farm telemetry and audit API",
+              version=VERSION, lifespan=lifespan)
 _origins = [v.strip() for v in os.getenv("AGRIMIND_CORS_ORIGINS", "").split(",") if v.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_credentials=False,
                    allow_methods=["GET", "POST", "OPTIONS"],
@@ -297,18 +312,6 @@ def latch_trip(fault: str, source: str) -> None:
         state["active_fault"] = fault
         state["trip_latched_at"] = datetime.now(timezone.utc).isoformat()
         log_event("SAFETY_TRIP", f"{fault} signature from {source}", "PUMP_COMMAND_OFF (software state only)")
-
-
-@app.on_event("startup")
-def on_startup() -> None:
-    init_db()
-    alerting.init_alert_db()
-    alerting.get_frame = pi_camera_jpeg
-    alerting.service.start()
-
-@app.on_event("shutdown")
-def on_shutdown() -> None:
-    alerting.service.stop()
 
 
 @app.get("/")

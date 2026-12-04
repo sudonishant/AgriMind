@@ -1,5 +1,5 @@
 [Unit]
-Description=AgriMind Pi safe baseline API
+Description=AgriMind Pi API (fail-closed irrigation + local safety history)
 After=network.target
 
 [Service]
@@ -8,15 +8,23 @@ User=agrimind
 Group=agrimind
 WorkingDirectory=/opt/agrimind_pi
 EnvironmentFile=/etc/agrimind/pi.env
+Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=/usr/bin/python3 /opt/agrimind_pi/agrimind_pi.py
 Restart=on-failure
 RestartSec=3
+UMask=0077
 NoNewPrivileges=true
 PrivateTmp=true
+PrivateDevices=false
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/agrimind
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# The safety-history archive lives under /var/lib/agrimind; it must be writable
+# or capture saving fails silently at runtime.
+ReadWritePaths=/var/lib/agrimind
 
 [Install]
 WantedBy=multi-user.target

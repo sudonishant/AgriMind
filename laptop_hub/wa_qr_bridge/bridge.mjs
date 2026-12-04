@@ -186,11 +186,27 @@ async function handleIncomingMessage(msg) {
   }
 
   const { allowed, replyAllChats } = await fetchWaConfig();
-  const isAllowedPhone =
-    allowed.length === 0 ||
-    allowed.some((a) => resolvedDigits.endsWith(a) || a.endsWith(resolvedDigits) || senderDigitsRaw.endsWith(a));
+  // Full-number matching (>= 10 digits) so a short suffix cannot impersonate the
+  // owner. An empty allowlist trusts nobody except the owner's own self-chat.
+  const phonesMatch = (a, b) => {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    const [shorter, longer] = a.length <= b.length ? [a, b] : [b, a];
+    return shorter.length >= 10 && longer.endsWith(shorter);
+  };
+  const isAllowedPhone = allowed.some(
+    (a) => phonesMatch(resolvedDigits, a) || phonesMatch(senderDigitsRaw, a)
+  );
+  const isTrusted = isSelfChat || isAllowedPhone;
 
-  if (!isSelfChat && !isAllowedPhone && !replyAllChats) {
+  // Commands actuate the pump and deterrents, so they require a trusted sender.
+  // reply_all_chats only controls whether strangers get a polite notice.
+  if (!isTrusted) {
+    if (replyAllChats && sock) {
+      await sendTrackableMessage(remoteJid, {
+        text: '🔒 *AgriMind:* यह नंबर अधिकृत नहीं है। Farm control के लिए owner से allowlist में जुड़वाएँ।',
+      }).catch(() => {});
+    }
     return;
   }
 

@@ -1,0 +1,10 @@
+# Copy to android/key.properties (git-ignored) and fill from your private backup.
+# NEVER commit the real file or the keystore.
+#
+# Generate a release keystore once, then keep it safe for all future updates:
+#   keytool -genkey -v -keystore ~/agrimind-release.jks -keyalg RSA \
+#           -keysize 2048 -validity 10000 -alias agrimind
+storeFile=/absolute/path/to/agrimind-release.jks
+storePassword=REPLACE_WITH_KEYSTORE_PASSWORD
+keyAlias=agrimind
+keyPassword=REPLACE_WITH_KEY_PASSWORD

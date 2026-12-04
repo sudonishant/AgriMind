@@ -426,7 +426,7 @@ class FakeBluetoothManager:
         self.calls.append(("disconnect", address))
         return {"ok": True, "mac": address, "connected": False}
 
-    def play_test(self, address, sound_id, voice_id=None):
+    def play_test(self, address, sound_id, voice_id=None, blocking=False):
         self.play_calls.append((address, sound_id, voice_id))
         return {"ok": True, "played": True, "sound_id": sound_id}
 

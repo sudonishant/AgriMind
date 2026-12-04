@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python suites (backend / Pi / laptop hub)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install backend + hub dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements-dev.txt -r laptop_hub/requirements-dev.txt
+
+      - name: Backend API suite
+        run: python -m pytest -q backend/tests tests
+
+      - name: Pi backend suite (hermetic: no BlueZ/camera required)
+        working-directory: Pi_Backend
+        run: python -m pytest -q
+
+      - name: Laptop hub suite
+        env:
+          PYTHONPATH: Pi_Backend:laptop_hub
+        run: python -m pytest -q laptop_hub
+
+      - name: Compile all Python sources
+        run: python -m compileall -q backend laptop_hub Pi_Backend pi-hosted
+
+  flutter:
+    name: Flutter analyze + tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test --reporter compact
+
+  web-and-scripts:
+    name: Bridge + shell script syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: WhatsApp bridge syntax
+        run: node --check laptop_hub/wa_qr_bridge/bridge.mjs
+
+      - name: Shell script syntax
+        run: |
+          bash -n laptop_hub/start_laptop_hub.sh
+          bash -n scripts/build_release.sh
+          bash -n pi-hosted/install.sh
+          sh -n Pi_Backend/deploy/install.sh
+
+  secrets:
+    name: Guard against committed credentials
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Reject hardcoded tokens and developer-specific paths
+        run: |
+          set -e
+          fail=0
+          # Test files intentionally embed the legacy token to assert it is
+          # rejected; production code must never contain it.
+          if grep -rn "3RhmDj7pMAdSRyeFiwquF6EfFp1" \
+              --include=*.py --include=*.dart --include=*.mjs --include=*.html \
+              --exclude=test_*.py --exclude=*_test.py --exclude=*_test.dart .; then
+            echo "::error::Legacy backdoor token reintroduced"; fail=1
+          fi
+          if grep -rn "/home/neeshant" \
+              --include=*.py --include=*.sh --include=*.mjs --include=*.ino \
+              --exclude=test_*.py --exclude=*_test.py --exclude=*_test.dart .; then
+            echo "::error::Developer-specific absolute path reintroduced"; fail=1
+          fi
+          exit $fail

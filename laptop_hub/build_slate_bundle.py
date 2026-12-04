@@ -3,40 +3,32 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import zipfile
 from pathlib import Path
 
-HUB_DIR = Path(__file__).resolve().parent
-PROJECT_ROOT = HUB_DIR.parent
-SLATE_DIR = PROJECT_ROOT / "slate_app"
-LOGO_SRC = (
-    PROJECT_ROOT
-    / "AgriMind_Project_Bundle_download"
-    / "App"
-    / "Flutter_Source"
-    / "assets"
-    / "images"
-    / "agrimind_logo.png"
-)
-ZIP_OUT = PROJECT_ROOT / "agrimind-slate-app.zip"
-SANDBOX_UPLOAD = Path(
-    "/home/neeshant/.gemini/antigravity/brain/67900d9b-6ffe-4815-a496-6b9fb42bda58/browser_sandbox/uploads/agrimind-slate-app.zip"
-)
-
 import sys
-if str(HUB_DIR) not in sys.path:
-    sys.path.insert(0, str(HUB_DIR))
+
+from hub_paths import DATA_DIR, HUB_DIR, PROJECT_ROOT, ensure_import_paths, logo_path
+
+ensure_import_paths()
+
+SLATE_DIR = PROJECT_ROOT / "slate_app"
+LOGO_SRC = logo_path()
+ZIP_OUT = PROJECT_ROOT / "agrimind-slate-app.zip"
 
 from dashboard_ui import render_ai_scanner_html, render_dashboard_html  # noqa: E402
 
 
 def build() -> None:
     SLATE_DIR.mkdir(parents=True, exist_ok=True)
-    tunnel_file = HUB_DIR / "data" / "tunnel_url.txt"
-    tunnel_url = tunnel_file.read_text(encoding="utf-8").strip() if tunnel_file.is_file() else ""
-    if not tunnel_url:
-        tunnel_url = "https://agrimind.neeshant.in"
+    tunnel_file = DATA_DIR / "tunnel_url.txt"
+    tunnel_url = os.getenv("AGRIMIND_TUNNEL_URL", "").strip()
+    if not tunnel_url and tunnel_file.is_file():
+        tunnel_url = tunnel_file.read_text(encoding="utf-8").strip()
+    # No personal domain baked in: an unset URL renders a neutral placeholder and
+    # the operator pastes their own hub URL in the dashboard.
 
     (SLATE_DIR / "index.html").write_text(
         render_dashboard_html(lan_url="", tunnel_url=tunnel_url, static_slate_mode=True),
@@ -79,10 +71,8 @@ def build() -> None:
             if item.is_file():
                 zf.write(item, arcname=item.name)
 
-    SANDBOX_UPLOAD.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(ZIP_OUT, SANDBOX_UPLOAD)
     print(f"Slate bundle built: {ZIP_OUT} ({ZIP_OUT.stat().st_size} bytes)")
-    print(f"Staged for browser upload: {SANDBOX_UPLOAD}")
+    print("Upload this ZIP in Zoho Catalyst Slate -> Deploy By Direct Upload.")
 
 
 if __name__ == "__main__":

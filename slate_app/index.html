@@ -452,7 +452,7 @@
         <div style="margin-top:12px;">
           <label style="font-size:11px; color:var(--muted); font-weight:700;">MOBILE APK &amp; CLOUD ENDPOINTS:</label>
           <div class="mono" style="margin-top:4px;">LAN HTTP: Connect local hub to see LAN IP</div>
-          <div class="mono" style="margin-top:6px;">HTTPS URL: https://agrimind.neeshant.in</div>
+          <div class="mono" style="margin-top:6px;">HTTPS URL: Available via Cloudflare Tunnel</div>
         </div>
       </div>
     </div>
@@ -467,7 +467,7 @@
 <div id="toast"></div>
 
 <script>
-const DEFAULT_HUB = "https://agrimind.neeshant.in";
+const DEFAULT_HUB = "";
 const IS_LOCAL_HUB = window.location.protocol.startsWith('http') &&
   !window.location.hostname.includes('onslate') &&
   !window.location.hostname.includes('catalyst');
