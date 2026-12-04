@@ -1,6 +1,24 @@
-  # AgriMind AI (`v2.4.0+10`)
+# AgriMind AI (`v2.4.0+10`) — Edge-AI Smart Crop Protection & Fail-Closed Smart Irrigation Hub
 
-Complete edge-AI farm security, irrigation automation, bio-acoustic wildlife deterrence, live phone-to-speaker megaphone, and WhatsApp bot platform built with **Flutter (Android)**, **Python OpenCV/YOLOX-S Laptop Hub**, **ESP32 (Soil Moisture + Water Pump Relay)**, **Baileys WhatsApp Bridge**, **Cloudflare Named Tunnel**, and **Zoho Catalyst Slate UI**.
+**AgriMind AI** is an open-source, local-first **Edge-AI precision agriculture & smart farm security system** built as a school innovation project at **Modern English School, Nawada (`MES`, Motto: "तमसो मा ज्योतिर्गमय")** by **Team Leader Aryan Raj** and team members **Prem Soumya, Akhilesh Kumar, and Lav Kumar**.
+
+It combines **YOLOX-S (`640x640`) computer vision**, **HSV crop leaf stress detection**, **species-specific bio-acoustic wildlife deterrence + Neural Hindi AI voices**, **live phone-to-speaker walkie-talkie streaming**, **fail-closed ESP32 soil-moisture pump automation**, **WhatsApp photo & reason alerts**, and **Cloudflare HTTP/2 remote HTTPS access** with a pre-built **Flutter Android App (`v2.4.0+10`)**.
+
+---
+
+## Project Presentation (14-Slide Deck & Vector PDF)
+
+- **PowerPoint Deck (`.pptx`):** [`Presentations/AgriMind_AI_Modern_English_School_Nawada_Aryan_Raj_Prem_Akhilesh_Lav.pptx`](Presentations/AgriMind_AI_Modern_English_School_Nawada_Aryan_Raj_Prem_Akhilesh_Lav.pptx) (`14` widescreen slides, `38` embedded diagrams/captures)
+- **PDF Version (`.pdf`):** [`Presentations/AgriMind_AI_Modern_English_School_Nawada_Aryan_Raj_Prem_Akhilesh_Lav.pdf`](Presentations/AgriMind_AI_Modern_English_School_Nawada_Aryan_Raj_Prem_Akhilesh_Lav.pdf) (`14` vector pages)
+
+---
+
+## Real-World Farming Problems Solved
+
+1. **Nocturnal Wildlife & Bird Crop Raids:** Automated 24x7 perimeter monitoring deters cattle, wild boars, nilgai, dogs, and bird flocks without requiring farmers to guard open fields overnight.
+2. **Animal Misclassification & Habituation:** Replaces low-resolution `416x416` YOLO Nano `"cat"` false triggers with **`YOLOX-S (640x640)` + cross-class NMS (`_suppress_overlapping_classes`, `IoU >= 0.62`) + `70%–85%` confirmation gate**, firing real CC0/CC-BY-SA predator/bee/cracker audio instead of robotic Python beeps.
+3. **Pump Dry-Run & Over-Irrigation:** ESP32 `GPIO 34` (`ADC1`) reads soil moisture on a `3.3V` rail while `GPIO 26` (`Active-LOW`) keeps pumps **fail-closed (`Latched`)** whenever the node is offline.
+4. **Silent Disease & Blind Automation:** Real-time HSV chlorophyll/yellowing/blight scoring (`health_score`) + OpenRouter vision consult, paired with full **`action_taken` + `reason`** logging and saved JPEG evidence photos.
 
 ---
 
@@ -382,3 +400,21 @@ shaping it mean a lot. This work is better because of you. Dhanyavaad! 🌾
 
 > Har asset ka license uske source ke saath attributed hai. Kisi asset ka credit
 > reh gaya ho to issue kholein — hum turant add karenge.
+
+---
+
+## Future Scope & Made-in-Bharat Innovation Roadmap
+
+1. **Dedicated Infrared (IR) Night Vision Cameras:** Integrate 850nm IR illuminators & NoIR camera optics on top of our existing CLAHE low-light CV pipeline for clear zero-lux midnight animal recognition.
+2. **Synchronized Multi-Camera Perimeter Mesh:** Wire multiple corner RTSP/USB cameras into one central Laptop Edge Hub with zone-tagged WhatsApp photo alerts and directional speaker routing.
+3. **IIT Kanpur -> ScaNxt Soil Nutrient Sensing Integration (*Bhu-Parikshak*):** Inspired by **IIT Kanpur** (Prof. Jayant Kumar Singh & team, Dept. of Chemical Engineering) transferring `"Soil Nutrient Sensing Device"` technology to **ScaNxt Scientific Technologies** to take Made-in-Bharat innovation to global markets — combining rapid, chemical-free **Near-Infrared (NIR) Spectroscopy + ML/AI** soil nutrient testing (N, P, K, organic carbon & crop-wise fertilizer guidance) with AgriMind's live ESP32 moisture & fail-closed pump automation.
+
+---
+
+## School & Project Team Credits
+
+- **School:** **Modern English School, Nawada (`MES`)** — *"तमसो मा ज्योतिर्गमय"*
+- **Team Leader:** **Aryan Raj**
+- **Team Members:** **Prem Soumya**, **Akhilesh Kumar**, **Lav Kumar**
+
+<sub>**Keywords:** AgriMind AI, Smart Agriculture, Edge AI Crop Protection, YOLOX-S Wildlife Deterrent, ESP32 Smart Irrigation, Bio-Acoustic Animal Deterrent, Live Walkie-Talkie Farm Security, WhatsApp Farm Bot, Cloudflare Tunnel IoT, Modern English School Nawada, IIT Kanpur ScaNxt Bhu-Parikshak.</sub>
