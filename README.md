@@ -351,3 +351,34 @@ All six run automatically on every push via [`.github/workflows/ci.yml`](.github
 - **Purane revisions ka hardcoded token public Git history me hai: sabhi deployed tokens rotate karein.** Steps: [SECURITY.md](SECURITY.md).
 
 > **Note:** [`VERIFICATION.md`](VERIFICATION.md) aur [`RELEASE_GUIDE.md`](RELEASE_GUIDE.md) original **v1.2.0** release ke historical record hain (package `com.agrimind.ai.agrimind_app`). Current build `v2.4.0+10` / `com.agrimind.agrimind_v2` hai — un documents ke claims current tree par apply nahi hote.
+
+---
+
+## 🙏 Credits & Acknowledgements
+
+### 💚 Big Thanks to **Prem Soumya**
+
+A heartfelt **big thanks to Prem Soumya** 🙏 — for the guidance, encouragement,
+and support behind AgriMind. Your belief in this project and your help in
+shaping it mean a lot. This work is better because of you. Dhanyavaad! 🌾
+
+###  Author / Maintainer
+
+- **sudonishant** — design, development, and maintenance of AgriMind.
+
+### 🧰 Built with
+
+- **[Flutter](https://flutter.dev/)** (Android app) · **[Python](https://www.python.org/)** (hub + backends)
+- **[OpenCV](https://opencv.org/)** + **[YOLOX](https://github.com/Megvii-BaseDetection/YOLOX)** (on-device animal/object detection)
+- **[ESP32](https://www.espressif.com/)** (soil moisture + pump relay field node)
+- **[Baileys](https://github.com/WhiskeySockets/Baileys)** (WhatsApp QR bridge) · **[Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)** (remote HTTPS)
+- **[Open-Meteo](https://open-meteo.com/)** (weather, no API key) · **[OpenRouter](https://openrouter.ai/)** / **[Google Gemini](https://ai.google.dev/)** (AI chat)
+
+### 🔊 Sound & voice assets
+
+- Wildlife / predator calls: **Wikimedia Commons** (CC0 / CC-BY-SA).
+- Firecracker bursts: **CC0**.
+- Neural Hindi alert voices: **edge-tts**.
+
+> Har asset ka license uske source ke saath attributed hai. Kisi asset ka credit
+> reh gaya ho to issue kholein — hum turant add karenge.
