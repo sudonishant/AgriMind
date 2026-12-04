@@ -411,10 +411,4 @@ shaping it mean a lot. This work is better because of you. Dhanyavaad! 🌾
 
 ---
 
-## School & Project Team Credits
-
-- **School:** **Modern English School, Nawada (`MES`)** — *"तमसो मा ज्योतिर्गमय"*
-- **Team Leader:** **Aryan Raj**
-- **Team Members:** **Prem Soumya**, **Akhilesh Kumar**, **Lav Kumar**
-
-<sub>**Keywords:** AgriMind AI, Smart Agriculture, Edge AI Crop Protection, YOLOX-S Wildlife Deterrent, ESP32 Smart Irrigation, Bio-Acoustic Animal Deterrent, Live Walkie-Talkie Farm Security, WhatsApp Farm Bot, Cloudflare Tunnel IoT, Modern English School Nawada, IIT Kanpur ScaNxt Bhu-Parikshak.</sub>
+School Nawada, IIT Kanpur ScaNxt Bhu-Parikshak.</sub>
