@@ -1,0 +1,22 @@
+# Normalize line endings so scripts work on every platform.
+* text=auto
+
+# Shell scripts must stay LF (bash/sh on Linux/Pi/macOS/WSL).
+*.sh text eol=lf
+*.py text eol=lf
+*.mjs text eol=lf
+*.ino text eol=lf
+
+# Windows batch files must stay CRLF (cmd.exe).
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets — never touch.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ogg binary
+*.mp3 binary
+*.wav binary
+*.apk binary
+*.onnx binary

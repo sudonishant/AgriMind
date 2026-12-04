@@ -14,7 +14,9 @@ from typing import Any
 
 SOIL_WET_ADC = 1050
 SOIL_DRY_ADC = 4095
-DEFAULT_CONFIG_PATH = Path("/home/neeshant/Desktop/project/wifi switch/laptop_hub/data/esp32_config.json")
+from hub_paths import DATA_DIR
+
+DEFAULT_CONFIG_PATH = DATA_DIR / "esp32_config.json"
 _DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
@@ -209,13 +211,32 @@ class LaptopESP32Bridge:
 
         return _unavailable_reading("esp32_unreachable"), None, False, None
 
+    def _node_headers(self, *, mutate: bool = False) -> dict[str, str]:
+        headers = {"Accept": "application/json"}
+        token = os.getenv("AGRIMIND_ESP32_TOKEN", "").strip()
+        if mutate and token:
+            headers["X-Node-Token"] = token
+            headers["Content-Type"] = "application/json"
+        return headers
+
     def send_pump_action(self, command: str) -> tuple[bool, str, str]:
-        """Execute start/stop safely on connected ESP32 (handles /pump/{on,off} & /toggle)."""
+        """Execute start/stop on the commissioned ESP32 node.
+
+        Mutations are POST-only and carry the shared node token, matching the
+        hardened firmware. A missing token is reported instead of silently
+        failing against an unauthenticated endpoint.
+        """
         action = "on" if command == "start" else "off"
+        if not os.getenv("AGRIMIND_ESP32_TOKEN", "").strip():
+            return False, self.get_pump_state(), "esp32_token_not_configured"
         for host in self._candidate_urls():
-            # Try explicit /pump/on or /pump/off first
             try:
-                req = urllib.request.Request(f"{host}/pump/{action}", headers={"Accept": "application/json"})
+                req = urllib.request.Request(
+                    f"{host}/pump/{action}",
+                    data=b"{}",
+                    headers=self._node_headers(mutate=True),
+                    method="POST",
+                )
                 with _DIRECT_OPENER.open(req, timeout=1.8) as resp:
                     if resp.status == HTTPStatus.OK:
                         self.set_pump_state(action, True)
@@ -233,7 +254,9 @@ class LaptopESP32Bridge:
                     if cur["state"] == want:
                         self.set_pump_state(action, True)
                         return True, action, f"pump_{'started' if action == 'on' else 'stopped'}"
-                    req_t = urllib.request.Request(f"{host}/toggle", headers={"Accept": "application/json"})
+                    req_t = urllib.request.Request(
+                        f"{host}/toggle", data=b"{}", headers=self._node_headers(mutate=True), method="POST"
+                    )
                     with _DIRECT_OPENER.open(req_t, timeout=1.5) as resp_t:
                         after = json.loads(resp_t.read().decode("utf-8"))
                     actual = "on" if after.get("state") else "off"

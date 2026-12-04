@@ -33,9 +33,9 @@ DEFAULT_VISION_MODELS: list[str] = [
     "openrouter/free",
 ]
 
-DEFAULT_SECRETS_FILE = Path(
-    "/home/neeshant/Desktop/project/wifi switch/laptop_hub/data/ai_secrets.json"
-)
+from hub_paths import DATA_DIR
+
+DEFAULT_SECRETS_FILE = DATA_DIR / "ai_secrets.json"
 
 
 def _split_keys(raw: str) -> list[str]:

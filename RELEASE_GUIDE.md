@@ -1,3 +1,5 @@
+> **Historical record — v1.2.0 only.** Yeh document original `com.agrimind.ai.agrimind_app` release ka verification/install record hai. Current tree **v2.4.0+10** (`com.agrimind.agrimind_v2`) hai aur iske security properties alag hain (LAN HTTP allowed, ESP32 node commissioning, naya auth model). Current setup ke liye [README.md](README.md) aur [SECURITY.md](SECURITY.md) dekhein. Neeche ke claims current build par apply **nahi** hote.
+
 # AgriMind AI v1.2.0 — install aur live setup
 
 ## Naya kya hai

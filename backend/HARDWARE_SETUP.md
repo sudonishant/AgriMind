@@ -2,7 +2,7 @@
 
 The Python module `hardware_adapter.py` provides opt-in GPIO pump control and real JPEG capture. The ordinary backend remains safe without these optional hardware dependencies. **No pump output is enabled by default.** Missing GPIO, sensor source, safe limits, or camera configuration yields unavailable behavior rather than simulated measurements or images.
 
-Read the integration contract at [`/workspace/school-review/hardware_contract.md`](../../hardware_contract.md) for the callable API and web-service integration guidance.
+The callable API lives in [`hardware_adapter.py`](hardware_adapter.py); the HTTP integration contract (`GET /status`, `POST /pump`) is implemented by [`pi_edge_script.py`](pi_edge_script.py) and exercised by the backend test suite.
 
 ## Pump setup
 

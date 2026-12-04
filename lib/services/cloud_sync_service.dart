@@ -20,10 +20,29 @@ class CloudSyncSnapshot {
 }
 
 class CloudSyncService {
-  CloudSyncService({HttpClient? client}) : _client = client ?? HttpClient();
+  CloudSyncService({HttpClient? client, Uri? endpoint})
+      : _client = client ?? HttpClient(),
+        _endpoint = endpoint ?? defaultEndpoint;
 
-  static final Uri _endpoint = Uri.parse(
-      'https://agrimind-60090430956.development.catalystserverless.in/server/agrimind_user_sync/');
+  /// Backup destination.
+  ///
+  /// Override at build time so a deployment never silently sends farmer data to
+  /// somebody else's tenant:
+  ///   flutter build apk --dart-define=AGRIMIND_SYNC_URL=https://your-host/sync/
+  /// Only HTTPS is accepted; an invalid override falls back to the default.
+  static Uri get defaultEndpoint {
+    const configured = String.fromEnvironment('AGRIMIND_SYNC_URL');
+    if (configured.isNotEmpty) {
+      final parsed = Uri.tryParse(configured);
+      if (parsed != null && parsed.scheme == 'https' && parsed.host.isNotEmpty) {
+        return parsed;
+      }
+    }
+    return Uri.parse(
+        'https://agrimind-60090430956.development.catalystserverless.in/server/agrimind_user_sync/');
+  }
+
+  final Uri _endpoint;
   final HttpClient _client;
   static const _timeout = Duration(seconds: 18);
   static const _maxResponseBytes = 1024 * 1024;

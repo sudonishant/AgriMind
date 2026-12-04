@@ -26,26 +26,20 @@ from typing import Any, Callable
 from urllib.parse import parse_qs, urlsplit
 import urllib.request
 
-HUB_DIR = Path(__file__).resolve().parent
-PROJECT_ROOT = HUB_DIR.parent
-BUNDLE_PI_DIR = PROJECT_ROOT / "AgriMind_Project_Bundle_download" / "Pi_Backend"
-GITHUB_BACKEND_DIR = Path("/home/neeshant/Desktop/github/AgriMind/backend")
-YOLOX_S_MODEL = HUB_DIR / "models" / "yolox_s.onnx"
-DEFAULT_MODEL_PATH = YOLOX_S_MODEL if YOLOX_S_MODEL.is_file() else (GITHUB_BACKEND_DIR / "models" / "yolox_nano.onnx")
-DEFAULT_HISTORY_DIR = HUB_DIR / "data" / "safety-history"
-DEFAULT_LOGO_PATH = (
-    PROJECT_ROOT
-    / "AgriMind_Project_Bundle_download"
-    / "App"
-    / "Flutter_Source"
-    / "assets"
-    / "images"
-    / "agrimind_logo.png"
+from hub_paths import (  # noqa: E402
+    DATA_DIR,
+    HUB_DIR,
+    PROJECT_ROOT,
+    ensure_import_paths,
+    logo_path,
+    model_path,
 )
 
-for p in (HUB_DIR, BUNDLE_PI_DIR, GITHUB_BACKEND_DIR):
-    if str(p) not in sys.path:
-        sys.path.insert(0, str(p))
+ensure_import_paths()
+
+DEFAULT_MODEL_PATH = model_path()
+DEFAULT_HISTORY_DIR = DATA_DIR / "safety-history"
+DEFAULT_LOGO_PATH = logo_path()
 
 import agrimind_pi  # noqa: E402
 from agrimind_pi import (  # noqa: E402
@@ -70,6 +64,7 @@ from vision_engine import (  # noqa: E402
     detect_all_coco_objects,
 )
 from whatsapp_bot import WhatsAppController  # noqa: E402
+from command_intent import is_direct_action  # noqa: E402
 from dashboard_ui import render_ai_scanner_html, render_dashboard_html  # noqa: E402
 
 try:
@@ -84,13 +79,18 @@ try:
 except Exception:  # pragma: no cover
     GeminiProvider = None
 
-# Stop legacy hardcoded Pi poller thread imported with agrimind_pi
-if hasattr(agrimind_pi, "telemetry_poller"):
-    agrimind_pi.telemetry_poller._running = False
+# The shared Pi module no longer starts background pollers at import time, so the
+# hub owns its own ESP32 bridge and camera threads exclusively.
 
 
 def get_lan_ip() -> str:
-    """Detect the laptop's active LAN IPv4 address for mobile pairing."""
+    """Detect the active LAN IPv4 address for mobile pairing.
+
+    Works on Linux, Raspberry Pi, Windows and macOS. Tries the Linux ``ip``
+    route lookup first, then falls back to a UDP socket "connect" (which sends
+    no packets) so Windows/macOS still report their real LAN address instead of
+    loopback.
+    """
     try:
         res = subprocess.run(
             ["ip", "-4", "route", "get", "1.1.1.1"],
@@ -105,7 +105,18 @@ def get_lan_ip() -> str:
             return ip
     except Exception:
         pass
-    return "127.0.0.1"
+    # Cross-platform fallback (Windows/macOS/Linux without `ip`).
+    import socket
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sock.connect(("8.8.8.8", 80))  # no traffic is actually sent
+        ip = sock.getsockname()[0]
+        ipaddress.IPv4Address(ip)
+        return ip
+    except Exception:
+        return "127.0.0.1"
+    finally:
+        sock.close()
 
 
 def load_env_file(path: Path) -> None:
@@ -385,10 +396,11 @@ class LaptopAgriMindState(agrimind_pi.AgriMindState):
         if self._safety_history_store is None:
             with self._safety_history_lock:
                 if self._safety_history_store is None:
-                    self._safety_history_store = _CallbackSafetyHistoryStore(
-                        self._history_dir,
-                        on_capture=self.push_whatsapp_threat_alert,
-                    )
+                    # Plain store: the detection paths below send ONE detailed
+                    # WhatsApp alert (action + reason). An extra bare push from
+                    # the store used to consume the rate-limit window first and
+                    # silently discard the accountable alert.
+                    self._safety_history_store = SafetyHistoryStore(self._history_dir)
         return self._safety_history_store
 
     def authorized(self, header: str | None) -> bool:
@@ -800,29 +812,6 @@ class LaptopAgriMindState(agrimind_pi.AgriMindState):
         threading.Thread(target=_send, daemon=True, name="wa-threat-push").start()
 
 
-class _CallbackSafetyHistoryStore(SafetyHistoryStore):
-    """Notifies WhatsApp alert hook cleanly whenever a new threat capture is saved."""
-
-    def __init__(self, directory: str | Path, on_capture: Callable[[bytes, list[dict[str, Any]]], None]):
-        super().__init__(directory)
-        self._on_capture = on_capture
-
-    def add_capture(
-        self,
-        captured_at: str,
-        detections: list[dict[str, Any]],
-        image_jpeg: bytes,
-        video_bytes: bytes | None = None,
-    ) -> str:
-        cid = super().add_capture(captured_at, detections, image_jpeg, video_bytes=video_bytes)
-        try:
-            label = str((detections or [{}])[0].get("label", "threat"))
-            self._on_capture(image_jpeg, label)
-        except Exception:
-            pass
-        return cid
-
-
 class LaptopHandler(Handler):
     """HTTP Handler adding CORS, Zoho Catalyst/Web UI, WhatsApp API, MJPEG stream, and ESP32 config."""
 
@@ -970,11 +959,20 @@ class LaptopHandler(Handler):
                 self._send(HTTPStatus.BAD_REQUEST, {"error": "invalid webhook body length"})
                 return
             raw_body = self.rfile.read(length)
+            # Twilio signs the exact public URL it posted to; reconstruct it from
+            # the configured public origin or the forwarded proxy headers.
+            public_base = os.getenv("AGRIMIND_PUBLIC_URL", "").strip().rstrip("/")
+            if not public_base:
+                scheme = self.headers.get("X-Forwarded-Proto", "http").split(",")[0].strip()
+                host = (self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or "").split(",")[0].strip()
+                public_base = f"{scheme}://{host}" if host else ""
             status_code, ctype, payload = self.state.whatsapp.handle_webhook_post(
                 self.state,
                 raw_body,
                 self.headers.get("Content-Type", ""),
                 self.headers.get("X-Hub-Signature-256"),
+                request_url=f"{public_base}{self.path}",
+                twilio_signature=self.headers.get("X-Twilio-Signature"),
             )
             self._send_raw(status_code, ctype, payload)
             return
@@ -1077,19 +1075,10 @@ class LaptopHandler(Handler):
             if not prompt:
                 self._send(HTTPStatus.BAD_REQUEST, {"error": "prompt required"})
                 return
-            # Allow Alexa-style voice/chat intents to control farm OR ask OpenRouter AI
-            lower = prompt.lower()
-            is_direct_action = any(
-                k in lower
-                for k in (
-                    "pump on", "motor on", "start pump", "start motor", "chalu",
-                    "pump off", "motor off", "stop pump", "stop motor", "band",
-                    "stop sound", "chup", "mute", "siren", "tiger", "hawk", "cannon",
-                    "dhol", "bee", "alarm", "bhaag", "auto on", "auto off",
-                    "scan", "camera", "photo", "leaf", "patta", "patti", "status", "halat",
-                )
-            )
-            if is_direct_action:
+            # Word-boundary intent detection: only explicit orders actuate the
+            # farm. A question that merely contains "band"/"bee"/"ai" goes to AI
+            # chat instead of switching the pump or firing a deterrent.
+            if is_direct_action(prompt):
                 res = self.state.whatsapp.execute_command(self.state, prompt, sender="voice-ai")
                 self._send(HTTPStatus.OK, {"ok": True, "mode": "command", "reply": res.get("reply", ""), "detail": res})
                 return

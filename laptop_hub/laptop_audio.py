@@ -12,14 +12,14 @@ import wave
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-_BUNDLE_PI_DIR = Path("/home/neeshant/Desktop/project/wifi switch/AgriMind_Project_Bundle_download/Pi_Backend")
-if str(_BUNDLE_PI_DIR) not in sys.path:
-    sys.path.insert(0, str(_BUNDLE_PI_DIR))
+from hub_paths import ensure_import_paths, sound_pack_dir  # noqa: E402
+
+ensure_import_paths()
 
 from bluetooth_manager import BluetoothAudioManager  # noqa: E402
 
 LAPTOP_SPEAKER_MAC = "00:00:00:00:00:01"
-DEFAULT_SOUND_PACK = Path("/home/neeshant/Desktop/project/wifi switch/Bihar_Crop_Deterrent_Sound_Pack/sounds")
+DEFAULT_SOUND_PACK = sound_pack_dir()
 
 # Relative paths inside Bihar_Crop_Deterrent_Sound_Pack/sounds for each sound_id
 PACK_FILE_MAP: dict[str, str] = {

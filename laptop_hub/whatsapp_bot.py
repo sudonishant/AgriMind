@@ -7,6 +7,7 @@ Supports:
 """
 from __future__ import annotations
 
+import base64
 import datetime as dt
 import hashlib
 import hmac
@@ -20,7 +21,18 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-DEFAULT_WA_CONFIG = Path("/home/neeshant/Desktop/project/wifi switch/laptop_hub/data/whatsapp_config.json")
+from hub_paths import DATA_DIR
+from command_intent import (
+    SOUND_KEYWORDS,
+    detect_auto_toggle,
+    detect_pump_command,
+    detect_scan,
+    detect_sound_command,
+    detect_status,
+    detect_stop_sound,
+)
+
+DEFAULT_WA_CONFIG = DATA_DIR / "whatsapp_config.json"
 
 
 class WhatsAppController:
@@ -92,23 +104,67 @@ class WhatsAppController:
             self.config_path.write_text(json.dumps(self._config, indent=2), encoding="utf-8")
         return self.get_public_config()
 
-    def is_sender_allowed(self, sender: str) -> bool:
-        """Allow configured phones; if no allowlist is set, allow explicit testing."""
-        raw_allow = (os.getenv("WHATSAPP_ALLOWED_PHONES", "") or self._config.get("allowed_phones", "")).strip()
-        if not raw_allow:
+    @staticmethod
+    def _digits(value: str) -> str:
+        return "".join(ch for ch in str(value or "") if ch.isdigit())
+
+    @classmethod
+    def _phones_match(cls, sender: str, allowed: str) -> bool:
+        """Match full numbers, tolerating only a missing country code.
+
+        The previous bidirectional endswith check let a short suffix such as "43210"
+        impersonate the owner. A match now requires the shorter number to be at
+        least 10 digits long.
+        """
+        a, b = cls._digits(sender), cls._digits(allowed)
+        if not a or not b:
+            return False
+        if a == b:
             return True
-        norm_sender = "".join(ch for ch in sender if ch.isdigit())
-        allowed = {"".join(ch for ch in item if ch.isdigit()) for item in raw_allow.split(",") if item.strip()}
-        return bool(norm_sender and any(norm_sender.endswith(a) or a.endswith(norm_sender) for a in allowed if a))
+        shorter, longer = (a, b) if len(a) <= len(b) else (b, a)
+        return len(shorter) >= 10 and longer.endswith(shorter)
+
+    def allowed_numbers(self) -> list[str]:
+        raw_allow = (os.getenv("WHATSAPP_ALLOWED_PHONES", "") or self._config.get("allowed_phones", "")).strip()
+        owner = self._digits(os.getenv("WHATSAPP_OWNER_PHONE", "") or self._config.get("owner_phone", ""))
+        numbers = [self._digits(item) for item in raw_allow.split(",") if item.strip()]
+        if owner:
+            numbers.append(owner)
+        return [n for n in numbers if len(n) >= 10]
+
+    def is_sender_allowed(self, sender: str) -> bool:
+        """Fail closed: with no configured allowlist, no remote sender is trusted."""
+        allowed = self.allowed_numbers()
+        if not allowed:
+            return False
+        return any(self._phones_match(sender, entry) for entry in allowed)
 
     @staticmethod
     def verify_meta_signature(raw_body: bytes, signature_header: str | None) -> bool:
+        """Fail closed: without an app secret no webhook payload can be trusted."""
         secret = os.getenv("WHATSAPP_APP_SECRET", "").strip()
         if not secret:
-            return True
+            return False
         if not signature_header or not signature_header.startswith("sha256="):
             return False
         expected = "sha256=" + hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
+        return hmac.compare_digest(expected, signature_header.strip())
+
+    @staticmethod
+    def verify_twilio_signature(request_url: str, params: dict[str, list[str]], signature_header: str | None) -> bool:
+        """Validate X-Twilio-Signature (HMAC-SHA1 over URL + sorted params).
+
+        Without this check anyone who learns the public tunnel URL could POST a
+        forged form and switch the irrigation pump.
+        """
+        auth_token = os.getenv("WHATSAPP_TWILIO_AUTH_TOKEN", "").strip()
+        if not auth_token or not signature_header or not request_url:
+            return False
+        payload = request_url + "".join(
+            f"{key}{params[key][0] if params[key] else ''}" for key in sorted(params)
+        )
+        digest = hmac.new(auth_token.encode("utf-8"), payload.encode("utf-8"), hashlib.sha1).digest()
+        expected = base64.b64encode(digest).decode("ascii")
         return hmac.compare_digest(expected, signature_header.strip())
 
     @staticmethod
@@ -140,8 +196,9 @@ class WhatsAppController:
         if not cmd:
             return {"ok": True, "action": "help", "reply": self.HELP_TEXT}
 
-        # 1. Pump ON / OFF
-        if any(k in cmd for k in ("pump on", "motor on", "start pump", "start motor", "chalu", "pump start")):
+        # 1. Pump ON / OFF (explicit orders only; questions never actuate hardware)
+        pump_command = detect_pump_command(cmd)
+        if pump_command == "start":
             req_id = f"wa-{int(dt.datetime.now().timestamp() * 1000)}"
             res = state.handle_pump_command("start", req_id)
             if res.get("accepted"):
@@ -151,7 +208,7 @@ class WhatsAppController:
             self._record(sender, text, reply, "pump_start")
             return {"ok": True, "action": "pump_start", "result": res, "reply": reply}
 
-        if any(k in cmd for k in ("pump off", "motor off", "stop pump", "stop motor", "band", "pump stop")):
+        if pump_command == "stop":
             req_id = f"wa-{int(dt.datetime.now().timestamp() * 1000)}"
             res = state.handle_pump_command("stop", req_id)
             if res.get("accepted"):
@@ -162,65 +219,47 @@ class WhatsAppController:
             return {"ok": True, "action": "pump_stop", "result": res, "reply": reply}
 
         # 2. Audio / Deterrent Controls
-        if any(k in cmd for k in ("stop sound", "silence", "chup", "mute", "audio off")):
+        if detect_stop_sound(cmd):
             state.bluetooth_manager.stop_playback()
             reply = "🔇 *Speaker Silenced*\nDeterrent playback stopped."
             self._record(sender, text, reply, "sound_stop")
             return {"ok": True, "action": "sound_stop", "reply": reply}
 
-        if "auto on" in cmd or "alert on" in cmd:
+        auto_toggle = detect_auto_toggle(cmd)
+        if auto_toggle is True:
             state.auto_deterrent.enabled = True
             reply = "🛡️ *Auto Wildlife Deterrent: ENABLED*"
             self._record(sender, text, reply, "auto_on")
             return {"ok": True, "action": "auto_on", "reply": reply}
 
-        if "auto off" in cmd or "alert off" in cmd:
+        if auto_toggle is False:
             state.auto_deterrent.enabled = False
             reply = "⏸️ *Auto Wildlife Deterrent: PAUSED*"
             self._record(sender, text, reply, "auto_off")
             return {"ok": True, "action": "auto_off", "reply": reply}
 
-        sound_map = {
-            "tiger": "voice_tiger_roar",
-            "roar": "voice_tiger_roar",
-            "lion": "voice_predator_roar",
-            "dog": "voice_dog_bark",
-            "cat": "voice_dog_bark",
-            "cow": "voice_tiger_roar",
-            "hawk": "voice_hawk_screech",
-            "bird": "voice_hawk_screech",
-            "cracker": "voice_firecracker",
-            "patakha": "voice_firecracker",
-            "bomb": "voice_firecracker",
-            "cannon": "voice_gas_cannon",
-            "dhol": "voice_dhol_beat",
-            "bee": "voice_bee_hive_buzz",
-            "siren": "voice_firecracker",
-            "alarm": "voice_hi_animal",
-            "intruder": "voice_hi_intruder",
-            "bhaag": "voice_hi_intruder",
-            "human": "voice_hi_intruder",
-        }
-        for kw, sid in sound_map.items():
-            if kw in cmd:
-                res = state.auto_deterrent.trigger_for_label(label=kw, suggested_sound=sid, force=True)
-                if res.get("ok"):
-                    reply = f"🔊 *Deterrent Played:* `{sid}` on speaker.\n*Reason:* Triggered by `{sender}` command (`{kw}`)."
-                else:
-                    reply = f"⚠️ *Audio Error:* `{res.get('error', 'playback_unavailable')}`"
-                state.journal.record(
-                    event=f"deterrent_{sid}",
-                    accepted=bool(res.get("ok")),
-                    reason=f"Triggered via command '{text.strip()[:40]}' by {sender}",
-                    action_taken=f"Played {sid} on speaker" if res.get("ok") else "Audio playback failed",
-                    target=kw,
-                    sound_id=sid,
-                )
-                self._record(sender, text, reply, f"sound_{sid}")
-                return {"ok": True, "action": f"sound_{sid}", "result": res, "reply": reply}
+        requested_sound = detect_sound_command(cmd)
+        if requested_sound:
+            sid = requested_sound
+            kw = next((k for k, v in SOUND_KEYWORDS.items() if v == sid), "deterrent")
+            res = state.auto_deterrent.trigger_for_label(label=kw, suggested_sound=sid, force=True)
+            if res.get("ok"):
+                reply = f"🔊 *Deterrent Played:* `{sid}` on speaker.\n*Reason:* Triggered by `{sender}` command (`{kw}`)."
+            else:
+                reply = f"⚠️ *Audio Error:* `{res.get('error', 'playback_unavailable')}`"
+            state.journal.record(
+                event=f"deterrent_{sid}",
+                accepted=bool(res.get("ok")),
+                reason=f"Triggered via command '{text.strip()[:40]}' by {sender}",
+                action_taken=f"Played {sid} on speaker" if res.get("ok") else "Audio playback failed",
+                target=kw,
+                sound_id=sid,
+            )
+            self._record(sender, text, reply, f"sound_{sid}")
+            return {"ok": True, "action": f"sound_{sid}", "result": res, "reply": reply}
 
         # 3. Live Camera AI & Leaf Health Scan
-        if any(k in cmd for k in ("scan", "camera", "photo", "leaf", "patta", "patti", "rog", "beemari", "fasal", "check", "ai")):
+        if detect_scan(cmd):
             try:
                 frame = state.camera_frame()
                 res = state.detect_and_read_frame(image_bytes=frame, auto_deter=True, language="hi")
@@ -241,7 +280,7 @@ class WhatsAppController:
                 return {"ok": False, "action": "camera_scan_error", "reply": reply}
 
         # 4. System Status
-        if any(k in cmd for k in ("status", "halat", "report", "stat", "info", "soil", "mitti", "nami")):
+        if detect_status(cmd):
             st = state.status()
             soil = st["sensors"]["esp32_soil_moisture"]
             soil_line = (
@@ -319,14 +358,30 @@ class WhatsAppController:
             return False
 
     def handle_webhook_post(
-        self, state: Any, raw_body: bytes, content_type: str, sig_header: str | None
+        self,
+        state: Any,
+        raw_body: bytes,
+        content_type: str,
+        sig_header: str | None,
+        *,
+        request_url: str = "",
+        twilio_signature: str | None = None,
     ) -> tuple[int, str, bytes]:
-        """Process either Meta Cloud API JSON or Twilio form-urlencoded webhook POST."""
+        """Process Meta Cloud API JSON or Twilio form-urlencoded webhook POST.
+
+        Both transports are authenticated (provider signature) AND authorized
+        (sender allowlist). Unconfigured or unsigned requests are refused instead
+        of being executed.
+        """
         ct = (content_type or "").lower()
 
         # Case A: Twilio WhatsApp Form POST -> returns TwiML XML
         if "application/x-www-form-urlencoded" in ct:
             params = urllib.parse.parse_qs(raw_body.decode("utf-8", errors="replace"))
+            if not os.getenv("WHATSAPP_TWILIO_AUTH_TOKEN", "").strip():
+                return 503, "application/json", json.dumps({"error": "twilio_webhook_not_configured"}).encode("utf-8")
+            if not self.verify_twilio_signature(request_url, params, twilio_signature):
+                return 401, "application/json", json.dumps({"error": "invalid_twilio_signature"}).encode("utf-8")
             sender = (params.get("From") or ["twilio"])[0]
             msg_text = (params.get("Body") or [""])[0]
             if not self.is_sender_allowed(sender):
@@ -338,6 +393,8 @@ class WhatsAppController:
             return 200, "application/xml; charset=utf-8", twiml.encode("utf-8")
 
         # Case B: Meta WhatsApp Cloud API JSON
+        if not os.getenv("WHATSAPP_APP_SECRET", "").strip():
+            return 503, "application/json", json.dumps({"error": "meta_webhook_not_configured"}).encode("utf-8")
         if not self.verify_meta_signature(raw_body, sig_header):
             return 401, "application/json", json.dumps({"error": "invalid_signature"}).encode("utf-8")
 

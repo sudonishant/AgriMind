@@ -1,0 +1,10 @@
+# AgriMind Laptop / Edge Hub runtime dependencies (pinned for reproducible installs).
+#
+#   python3 -m venv .venv-laptop
+#   .venv-laptop/bin/pip install -r laptop_hub/requirements.txt
+#
+# System packages still required for hardware features (install via apt):
+#   bluez (bluetoothctl), pipewire/pulseaudio-utils (pactl, paplay),
+#   v4l-utils (v4l2-ctl), espeak-ng (fallback TTS), iproute2 (ip).
+opencv-python==4.10.0.84
+numpy==1.26.4

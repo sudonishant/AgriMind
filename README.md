@@ -4,16 +4,198 @@ Complete edge-AI farm security, irrigation automation, bio-acoustic wildlife det
 
 ---
 
-## Pre-built Android APK
+## 🚀 Quick Setup Guide (Pi / Windows / Linux)
 
-- **Latest Release APK:** [`Builds/AgriMind-2.4.0+10.apk`](Builds/AgriMind-2.4.0+10.apk) (`54.1 MB`, package `com.agrimind.agrimind_v2`)
-- **SHA-256:** `9439047ab5f82a88b7246ab9649b68e6bb94409b39376e896c4261a6b8a78457`
+Neeche **simple step-by-step** setup hai — Raspberry Pi, Windows, ya Linux laptop,
+jis par bhi hub chalana ho. Pehle diagram dekhein, phir apna platform chunein.
+
+### System diagram — kaun kis se judta hai
+
+```mermaid
+flowchart LR
+    subgraph FIELD["🌾 Khet (Field)"]
+        ESP["ESP32 Node<br/>Soil sensor + Pump relay"]
+        CAM["📷 USB Camera"]
+        SPK["🔊 Speaker / Siren"]
+    end
+    subgraph HUB["🖥️ Hub — Pi / Windows / Linux"]
+        SRV["AgriMind Server<br/>port 8080"]
+        AI["YOLOX AI + Leaf health"]
+        SRV --- AI
+    end
+    PHONE["📱 Android App"]
+    WA["💬 WhatsApp"]
+    CF["☁️ Cloudflare Tunnel<br/>(remote HTTPS)"]
+
+    CAM -->|USB video| SRV
+    SRV -->|deterrent sound| SPK
+    SRV <-->|Wi-Fi HTTP + token| ESP
+    PHONE <-->|LAN HTTP / HTTPS| SRV
+    WA <-->|QR bridge / webhook| SRV
+    SRV <--> CF
+    CF <-->|internet se| PHONE
+```
+
+<details>
+<summary>📐 Simple text diagram (agar Mermaid render na ho)</summary>
+
+```
+                 ┌──────────────────────────────┐
+   📷 Camera ───▶│                              │◀──▶  WhatsApp
+   (USB)         │   HUB  (Pi/Windows/Linux)    │     (QR / webhook)
+                 │   AgriMind Server :8080      │
+   🔊 Speaker ◀──│   + YOLOX AI + Leaf health   │◀──▶ ️ Cloudflare
+   (deterrent)   │                              │     Tunnel (HTTPS)
+                 └──────────────┬───────────────┘          │
+                                │ Wi-Fi HTTP + token       │ internet
+                                ▼                          ▼
+                        ┌───────────────┐          ┌───────────────┐
+                        │  ESP32 Node   │          │  📱 Android App │
+                        │ Soil + Pump   │          │  (phone)      │
+                        └───────────────┘          └───────────────┘
+```
+</details>
+
+### Kya kahan chalta hai (platform support)
+
+| Feature |  Raspberry Pi |  Windows | 🐧 Linux laptop |
+|---|:---:|:---:|:---:|
+| Hub server + Dashboard (`:8080`) | ✅ | ✅ | ✅ |
+| ESP32 pump + soil control | ✅ | ✅ | ✅ |
+| WhatsApp remote control | ✅ | ✅ | ✅ |
+| AI chat (OpenRouter/Gemini) | ✅ | ✅ | ✅ |
+| Phone app connection | ✅ | ✅ | ✅ |
+| USB camera + YOLOX detection | ✅ | ⚠️ WSL2 chahiye | ✅ |
+| Speaker / siren deterrent audio | ✅ | ⚠️ WSL2 chahiye | ✅ |
+
+> **Windows note:** Camera (V4L2) aur speaker (PipeWire/Bluetooth) Linux features
+> hain. Windows par hub `--no-camera` ke saath chalta hai — dashboard, WhatsApp,
+> ESP32 pump/soil, aur AI chat sab kaam karte hain. Live camera + audio ke liye
+> **Raspberry Pi** ya **WSL2** use karein.
+
+### Step 0 — Cheezein ready karein
+
+- **Hardware:** ESP32 board, soil-moisture sensor, relay module, USB camera (optional), speaker (optional).
+- **Ek computer:** Raspberry Pi (4/5), Windows 10/11 PC, ya Linux laptop — jo same Wi-Fi par ho.
+- **Software:** Python 3.10+ ([python.org](https://www.python.org/downloads/) — Windows par *"Add python.exe to PATH"* tick karein). Node.js sirf WhatsApp QR bridge ke liye (optional).
+- **Phone:** Android app (APK) — [neeche](#android-apk) dekhein.
+
+### Step 1 — ESP32 flash karein (sab platforms ke liye same)
+
+1. Arduino IDE me [`agrimind_esp32_node/agrimind_esp32_node.ino`](agrimind_esp32_node/agrimind_esp32_node.ino) kholein.
+2. `NODE_TOKEN` me ek long random secret daalein, `home_ssid`/`home_pass` me apna Wi-Fi.
+3. Wiring + flash karein — detail [Step 1 (ESP32)](#1-esp32-hardware-wiring--firmware-soil-sensor--pump-switch) me hai.
+4. **Abhi pump connect na karein** — pehle hub se test karenge.
+
+### Step 2 — Hub chalayein (apna platform chunein)
+
+#### 🍓 A) Raspberry Pi
+
+```bash
+# Pi par (Raspberry Pi OS / Ubuntu):
+sudo apt update && sudo apt install -y python3-venv python3-pip git v4l-utils
+git clone <your-repo-url> AgriMind && cd AgriMind
+./laptop_hub/start_laptop_hub.sh
+```
+
+Pehli baar me script khud venv banata hai, dependencies install karta hai, aur ek
+**random secret token** ke saath `laptop_hub/.env.laptop` likhta hai. Camera +
+speaker Pi par full chalte hain. Hamesha ke liye boot par chalana ho to
+`Pi_Backend/deploy/install.sh` (systemd service) use karein.
+
+#### 🪟 B) Windows
+
+1. Python install karein (PATH me add karein), phir repo clone/download karein.
+2. File Explorer me `laptop_hub\start_laptop_hub.bat` par **double-click** karein
+   (ya `cmd` me chalayein):
+
+   ```bat
+   cd AgriMind\laptop_hub
+   start_laptop_hub.bat
+   ```
+
+Ye khud venv banata hai, dependencies install karta hai, random token ke saath
+`.env.laptop` likhta hai, aur server `--no-camera` ke saath start karta hai.
+Browser me `http://127.0.0.1:8080` kholein. Phone ke liye PC ka LAN IP `ipconfig`
+se nikaalein (e.g. `http://192.168.1.50:8080`).
+
+> Windows Firewall pehli baar "Allow access" poochhega — **Private networks** ke
+> liye allow karein taaki phone connect ho sake.
+
+#### 🐧 C) Linux laptop
+
+```bash
+git clone <your-repo-url> AgriMind && cd AgriMind
+./laptop_hub/start_laptop_hub.sh
+```
+
+Pi jaisa hi — camera + speaker full chalte hain.
+
+### Step 3 — Phone app connect karein
+
+1. APK install karein ([Android APK](#android-apk) section).
+2. App ke **Setup** me:
+   - **Hub URL:** same Wi-Fi par `http://<HUB-LAN-IP>:8080` (Pi/Linux/Windows ka LAN IP).
+   - **Access Token:** `laptop_hub/.env.laptop` ka `AGRIMIND_PI_TOKEN`.
+3. **Connect** dabayein — status, soil, pump controls aa jayenge.
+
+### Step 4 — ESP32 pump commission karein (jab wiring test ho jaye)
+
+`laptop_hub/.env.laptop` me ye **dono** set karein, phir hub restart karein:
+
+```dotenv
+AGRIMIND_ESP32_URL=http://agrimind.local
+AGRIMIND_ESP32_TOKEN=<wahi NODE_TOKEN jo ESP32 me flash kiya tha>
+```
+
+Inke bina pump **fail-closed** rehta hai (commands reject hote hain) — yahi safe
+default hai. Relay physically test karne ke baad hi enable karein.
+
+### Step 5 — WhatsApp (optional)
+
+- **QR bridge (personal number):** `cd laptop_hub/wa_qr_bridge && npm install`,
+  phir hub restart karein aur dashboard se QR scan karein.
+- **Business API (Meta/Twilio):** `.env.laptop` me `WHATSAPP_ALLOWED_PHONES` +
+  provider secret set karein. Dono **fail-closed** hain — set kiye bina koi remote
+  command nahi chalti. Detail [SECURITY.md](SECURITY.md) me.
+
+### Step 6 — Remote access (optional, bahar se control)
+
+Ghar ke Wi-Fi ke bahar se phone chalana ho to Cloudflare Tunnel lagayein
+([Step 3 detail](#3-permanent-https-domain-via-cloudflare-named-tunnel)), phir app
+me Hub URL ki jagah apna `https://...` domain daalein.
+
+### ✅ Verify — sab chal raha hai?
+
+```bash
+# Hub ke computer par:
+curl http://127.0.0.1:8080/                      # dashboard HTML (200)
+curl -H "Authorization: Bearer <TOKEN>" http://127.0.0.1:8080/api/status
+```
+
+`/api/status` me `pump.state_known: false` + `safety.latched: true` dikhe to woh
+**sahi** hai (ESP32 commission nahi hua). Token ke bina `401` aana chahiye.
+
+---
+
+## Android APK
+
+Release binaries ab Git me track nahi hote (54 MB APK history ko bloat karta tha). APK do tarah se milega:
+
+1. **GitHub Releases** se signed APK download karein (maintainer `./scripts/build_release.sh` chala kar release attach karta hai), ya
+2. **Khud build karein** — `android/key.properties` (see `key.properties.example`) ke saath:
+   ```bash
+   ./scripts/build_release.sh
+   # APK: build/app/outputs/flutter-apk/app-release.apk
+   ```
+
+Purana `Builds/AgriMind-2.4.0+10.apk` (SHA-256 `9439047ab5f82a88b7246ab9649b68e6bb94409b39376e896c4261a6b8a78457`) sirf historical reference hai; naye security fixes ke baad fresh build hi use karein.
 
 ### Quick Phone Install (`adb`)
 1. Phone me **Developer Options -> USB Debugging ON** karein aur data cable se connect karein (`Allow USB debugging`).
 2. Install aur launch karein:
    ```bash
-   adb install -r Builds/AgriMind-2.4.0+10.apk
+   adb install -r build/app/outputs/flutter-apk/app-release.apk
    adb reverse tcp:8080 tcp:8080
    adb shell monkey -p com.agrimind.agrimind_v2 -c android.intent.category.LAUNCHER 1
    ```
@@ -32,7 +214,10 @@ Complete edge-AI farm security, irrigation automation, bio-acoustic wildlife det
 | **Sound Pack + AI Voices** | [`Bihar_Crop_Deterrent_Sound_Pack/`](Bihar_Crop_Deterrent_Sound_Pack/) | Wildlife/predator calls (Wikimedia CC0/CC-BY-SA), dense **CC0 real Firecracker bursts**, plus Neural Hindi AI human alert voices (`edge-tts`) |
 | **ESP32 Field Node** | [`agrimind_esp32_node/`](agrimind_esp32_node/) | Soil Moisture ADC (`GPIO 34`) + Active-LOW Pump Relay (`GPIO 26`) in `WIFI_AP_STA` + `http://agrimind.local` mDNS |
 | **Web Dashboard (Slate)** | [`slate_app/`](slate_app/), [`laptop_hub/dashboard_ui.py`](laptop_hub/dashboard_ui.py) | Standalone responsive web HUD with Live Mic browser streamer, activity log, camera stream, leaf diagnosis, QR link |
-| **Pi Reference Backend** | [`Pi_Backend/`](Pi_Backend/), [`backend/`](backend/) | Local SQLite safety capture store (`SafetyHistoryStore`), Bluetooth audio sink manager, shared Pi contract |
+| **Pi Standalone Backend** | [`Pi_Backend/`](Pi_Backend/) | Direct-to-app `/api/*` contract: SQLite safety capture store (`SafetyHistoryStore`), Bluetooth audio sink manager, fail-closed ESP32 pump client |
+| **Cloud Backend + Edge** | [`backend/`](backend/) | FastAPI cloud service (`X-API-Key`) jo apne edge script [`pi_edge_script.py`](backend/pi_edge_script.py) se `GET /status` / `POST /pump` contract par baat karta hai — yeh Pi Standalone Backend se **alag** deployment hai |
+
+> **Do alag backend contracts:** Flutter app seedha `Pi_Backend`/Laptop Hub ke `/api/*` endpoints se connect hoti hai. `backend/` wala FastAPI cloud deployment apne `pi_edge_script.py` edge (`/status`, `/pump`) se baat karta hai. Dono ke tests alag hain; ek ko doosre ke URL par point na karein.
 
 ---
 
@@ -40,7 +225,15 @@ Complete edge-AI farm security, irrigation automation, bio-acoustic wildlife det
 
 ### 1. ESP32 Hardware Wiring & Firmware (Soil Sensor + Pump Switch)
 
-Flash [`agrimind_esp32_node/agrimind_esp32_node.ino`](agrimind_esp32_node/agrimind_esp32_node.ino) via Arduino IDE (`home_ssid` aur `home_pass` me apna Wi-Fi SSID/password update karein):
+Flash [`agrimind_esp32_node/agrimind_esp32_node.ino`](agrimind_esp32_node/agrimind_esp32_node.ino) via Arduino IDE. **Commissioning se pehle ye values set karein:**
+
+- `NODE_TOKEN` — long random secret (placeholder rakhne par relay **disabled** rehta hai)
+- `home_ssid` / `home_pass` — aapka Wi-Fi
+- `AP_PASS` — strong password; `ENABLE_FALLBACK_AP` default `false`
+
+Pump commands **POST-only** hain aur `X-Node-Token` maangte hain. Firmware boot par relay OFF rakhta hai aur `MAX_PUMP_ON_MS` (15 min) ke baad pump khud band kar deta hai — hub crash ya Wi-Fi drop hone par bhi khet nahi doobta.
+
+Hub side par `AGRIMIND_ESP32_URL` **aur** `AGRIMIND_ESP32_TOKEN` dono set karein; warna pump commands fail-closed reject hote hain.
 
 | Hardware Module | Module Pin | ESP32 Pin | Notes |
 |---|---|---|---|
@@ -53,7 +246,8 @@ Flash [`agrimind_esp32_node/agrimind_esp32_node.ino`](agrimind_esp32_node/agrimi
 
 Firmware endpoints exposed by ESP32:
 - `GET /status` -> `{"state": false, "pump": "off", "soil_raw": 2400, "soil_percent": 55, "category": "moist"}`
-- `GET /pump/on`, `GET /pump/off`, `GET /toggle`
+- `POST /pump/on`, `POST /pump/off`, `POST /toggle` — `X-Node-Token: <NODE_TOKEN>` required
+- `GET /status` ab `max_on_seconds_remaining` aur `token_configured` bhi deta hai
 - Auto-discovered by Laptop Hub via `http://agrimind.local` / `http://esp32.local` (or set custom IP in Dashboard / App).
 
 ---
@@ -118,23 +312,42 @@ To serve the Hub permanently over HTTPS (example `https://agrimind.<yourdomain>`
 ## Development, Testing & APK Rebuild
 
 ```bash
-# 1. Laptop Hub unit & integration suite (13 tests)
-.venv-laptop/bin/python -m unittest discover -s laptop_hub -p "test_*.py" -v
+# 0. One-time setup (any Linux computer or Raspberry Pi)
+python3 -m venv .venv-laptop
+.venv-laptop/bin/pip install -r laptop_hub/requirements-dev.txt
+python3 -m venv .venv-backend
+.venv-backend/bin/pip install -r backend/requirements-dev.txt
 
-# 2. Flutter unit & widget suite (55 tests)
-NO_PROXY=127.0.0.1,localhost flutter test --reporter compact
+# 1. Laptop Hub suite (HTTP contract, auth, intents, vision gate)
+PYTHONPATH=Pi_Backend:laptop_hub .venv-laptop/bin/python -m pytest -q laptop_hub
 
-# 3. Rebuild Zoho Catalyst Slate bundle (`slate_app/` & `agrimind-slate-app.zip`)
+# 2. Pi backend suite (hermetic: no BlueZ/camera/ESP32 needed)
+(cd Pi_Backend && ../.venv-laptop/bin/python -m pytest -q)
+
+# 3. FastAPI backend suite
+.venv-backend/bin/python -m pytest -q backend/tests tests
+
+# 4. Flutter unit & widget suite
+flutter test --reporter compact
+
+# 5. Rebuild Zoho Catalyst Slate bundle (`slate_app/` & `agrimind-slate-app.zip`)
 .venv-laptop/bin/python laptop_hub/build_slate_bundle.py
 
-# 4. Build release Android APK (JDK 21 + Android SDK configured)
-export JAVA_HOME=/home/neeshant/jdk-21 PATH="/home/neeshant/jdk-21/bin:$PATH"
-flutter build apk --release --android-skip-build-dependency-validation
+# 6. Build release Android APK (JDK 21 + Android SDK on PATH)
+#    Requires android/key.properties — release builds never fall back to debug signing.
+./scripts/build_release.sh
 ```
+
+All six run automatically on every push via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ---
 
 ## Security Hygiene Checklist
 
 - Never commit `.env.laptop`, `laptop_hub/data/` (runtime safety photos, `history.sqlite3`, `ai_secrets.json`, `wa_session/`), `~/.cloudflared/cert.pem`, or `wifi_switch.ino` containing real Wi-Fi credentials.
-- All protected API endpoints (`/api/status`, `/api/events`, `/api/pump/command`, `/api/safety/history`, `/api/audio/talk`, `/api/ai/*`, `/api/whatsapp/*`) require `Authorization: Bearer <AGRIMIND_PI_TOKEN>`.
+- All protected API endpoints (`/api/status`, `/api/events`, `/api/pump/command`, `/api/safety/history`, `/api/audio/talk`, `/api/ai/*`, `/api/whatsapp/*`) require `Authorization: Bearer <AGRIMIND_PI_TOKEN>`. Koi fallback/backdoor token nahi hai, aur serve kiya gaya HTML me koi token embed nahi hota.
+- WhatsApp remote control **fail-closed** hai: `WHATSAPP_ALLOWED_PHONES` set hone tak koi remote sender trusted nahi, aur webhook signature (`WHATSAPP_APP_SECRET` / `WHATSAPP_TWILIO_AUTH_TOKEN`) verify hoti hai.
+- Release APK ke liye `android/key.properties` zaroori hai — debug signing par build fail hota hai.
+- **Purane revisions ka hardcoded token public Git history me hai: sabhi deployed tokens rotate karein.** Steps: [SECURITY.md](SECURITY.md).
+
+> **Note:** [`VERIFICATION.md`](VERIFICATION.md) aur [`RELEASE_GUIDE.md`](RELEASE_GUIDE.md) original **v1.2.0** release ke historical record hain (package `com.agrimind.ai.agrimind_app`). Current build `v2.4.0+10` / `com.agrimind.agrimind_v2` hai — un documents ke claims current tree par apply nahi hote.

@@ -25,14 +25,34 @@ import tempfile
 import threading
 import time
 import urllib.request
+from pathlib import Path
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 from urllib.parse import parse_qs, urlsplit
 
-BACKEND_MODULE_PATH = "/opt/agrimind/backend"
-if os.path.isdir(BACKEND_MODULE_PATH) and BACKEND_MODULE_PATH not in sys.path:
-    sys.path.insert(0, BACKEND_MODULE_PATH)
+PI_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = PI_DIR.parent
+
+
+def _module_search_paths() -> list[str]:
+    """Portable module lookup: explicit override, repo checkout, then deployment prefix.
+
+    Never hardcode one developer's home directory: the same source must run from a
+    git clone on any computer and from /opt/agrimind on a commissioned Raspberry Pi.
+    """
+    candidates = [
+        os.getenv("AGRIMIND_BACKEND_DIR", "").strip(),
+        str(PROJECT_ROOT / "backend"),
+        str(PI_DIR),
+        "/opt/agrimind/backend",
+    ]
+    return [p for p in candidates if p and os.path.isdir(p)]
+
+
+for _module_path in _module_search_paths():
+    if _module_path not in sys.path:
+        sys.path.insert(0, _module_path)
 
 from bluetooth_manager import BluetoothAudioManager
 from safety_history import SafetyHistoryStore
@@ -73,6 +93,10 @@ SOIL_DASHBOARD_PATH = "/api/data"
 SOIL_DASHBOARD_TIMEOUT = 0.75
 SOIL_DASHBOARD_MAX_BYTES = 16 * 1024
 SOIL_DASHBOARD_FRESH_SECONDS = 10
+# ESP32 field node. Unset means "no actuator hardware configured" -> commands fail
+# closed. Set AGRIMIND_ESP32_URL (e.g. http://agrimind.local) to commission a node.
+ESP32_DEFAULT_TIMEOUT = 1.5
+ESP32_MAX_ON_SECONDS = 900
 SOIL_WET_ADC = 1050
 SOIL_DRY_ADC = 4095
 CAPTURE_ID_PATH_RE = re.compile(r"^/api/safety/history/([0-9a-fA-F-]{36})(?:/(image|video))?$")
@@ -145,7 +169,8 @@ def read_camera_frame(device: str = CAMERA_DEVICE) -> bytes:
                 [
                     "v4l2-ctl",
                     f"--device={device}",
-                    "--set-fmt-video=width=640,height=480,pixelformat=MJPG",
+                    # Never reconfigure the device: CameraStreamManager (or another
+                    # process) may own it, and --set-fmt-video causes contention.
                     "--stream-mmap",
                     "--stream-skip=1",
                     "--stream-count=1",
@@ -240,99 +265,227 @@ def parse_soil_dashboard_payload(payload: Any, *, now: dt.datetime | None = None
     }
 
 
-class ESP32TelemetryPoller:
-    """Non-blocking background thread that polls ESP32 / local dashboard without freezing the server."""
-    def __init__(self) -> None:
+def default_model_path() -> str:
+    """Resolve the bundled YOLOX model from env, repo checkout, or deployment prefix."""
+    override = os.getenv("AGRIMIND_YOLO_MODEL", "").strip()
+    if override:
+        return override
+    for candidate in (
+        PROJECT_ROOT / "backend" / "models" / "yolox_nano.onnx",
+        PI_DIR / "models" / "yolox_nano.onnx",
+        Path("/opt/agrimind/backend/models/yolox_nano.onnx"),
+    ):
+        if candidate.is_file():
+            return str(candidate)
+    return str(PROJECT_ROOT / "backend" / "models" / "yolox_nano.onnx")
+
+
+def normalize_esp32_url(raw: str) -> str:
+    """Accept host, host:port or full URL; reject anything that is not http(s)."""
+    val = (raw or "").strip().rstrip("/")
+    if not val:
+        return ""
+    if "://" in val and not val.startswith(("http://", "https://")):
+        return ""   # Reject other schemes instead of silently coercing them.
+    if not val.startswith(("http://", "https://")):
+        val = "http://" + val
+    parsed = urlsplit(val)
+    if not parsed.hostname or parsed.scheme not in ("http", "https"):
+        return ""
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        return ""
+    return f"{parsed.scheme}://{parsed.netloc}"
+
+
+class ESP32FieldNode:
+    """Optional, explicitly commissioned ESP32 pump/soil node.
+
+    Safety contract:
+    * No URL configured -> ``configured`` is False and every pump command is
+      rejected. Status reports the pump as unknown and the safety interlock as
+      latched, so the app can never display a fabricated "verified" pump.
+    * Only the configured origin is contacted. There are no hardcoded developer
+      LAN addresses and no silent fallback hosts.
+    * A watchdog turns the pump off after ``max_on_seconds`` so a crashed hub or
+      lost Wi-Fi cannot leave a motor running indefinitely.
+    """
+
+    def __init__(
+        self,
+        base_url: str | None = None,
+        *,
+        timeout: float = ESP32_DEFAULT_TIMEOUT,
+        max_on_seconds: int = ESP32_MAX_ON_SECONDS,
+        opener: Any = None,
+        start_watchdog: bool = True,
+    ) -> None:
+        self.base_url = normalize_esp32_url(
+            base_url if base_url is not None else os.getenv("AGRIMIND_ESP32_URL", "")
+        )
+        self.timeout = max(0.2, float(timeout))
+        self.max_on_seconds = max(0, int(max_on_seconds))
+        self._opener = opener or urllib.request.build_opener(urllib.request.ProxyHandler({}))
         self._lock = threading.Lock()
-        self._reading: dict[str, Any] = unavailable_soil_reading("no_sensor_sample")
-        self._pump_state: str = "off"
+        self._reading: dict[str, Any] = unavailable_soil_reading("esp32_not_configured")
+        self._pump_state = "off"
+        self._pump_known = False
+        self._on_since: float | None = None
         self._running = True
-        self._thread = threading.Thread(target=self._loop, daemon=True, name="esp32-telemetry")
-        self._thread.start()
+        self._thread: threading.Thread | None = None
+        if self.configured and start_watchdog and self.max_on_seconds > 0:
+            self._thread = threading.Thread(target=self._watchdog, name="esp32-watchdog", daemon=True)
+            self._thread.start()
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.base_url)
+
+    def stop(self) -> None:
+        self._running = False
+
+    def _request(self, path: str, *, mutate: bool = False) -> Any:
+        headers = {"Accept": "application/json", "Connection": "close"}
+        if mutate:
+            token = os.getenv("AGRIMIND_ESP32_TOKEN", "").strip()
+            if token:
+                headers["X-Node-Token"] = token
+            headers["Content-Type"] = "application/json"
+        req = urllib.request.Request(
+            f"{self.base_url}{path}",
+            data=b"{}" if mutate else None,
+            headers=headers,
+            method="POST" if mutate else "GET",
+        )
+        with self._opener.open(req, timeout=self.timeout) as resp:
+            return json.loads(resp.read(SOIL_DASHBOARD_MAX_BYTES).decode("utf-8"))
 
     def get_soil_reading(self) -> dict[str, Any]:
         with self._lock:
             return dict(self._reading)
 
-    def get_pump_state(self) -> str:
+    def get_pump_info(self) -> tuple[str, bool]:
         with self._lock:
-            return self._pump_state
+            return self._pump_state, self._pump_known
 
-    def set_pump_state(self, state: str) -> None:
-        with self._lock:
-            self._pump_state = state
-
-    def _loop(self) -> None:
-        while self._running:
-            try:
-                reading, pump = self._poll_once()
-                with self._lock:
-                    if reading is not None:
-                        self._reading = reading
-                    if pump is not None:
-                        self._pump_state = pump
-            except Exception:
-                pass
-            time.sleep(2.0)
-
-    def _poll_once(self) -> tuple[dict[str, Any] | None, str | None]:
-        # 1. Try local dashboard at 127.0.0.1:5000 first (instant, 5ms)
+    def poll_once(self) -> None:
+        """Refresh cached telemetry from the configured node (never raises)."""
+        if not self.configured:
+            return
         try:
-            req = urllib.request.Request("http://127.0.0.1:5000/api/data", headers={"Accept": "application/json"})
-            with urllib.request.urlopen(req, timeout=0.3) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            if data.get("connected") and "raw" in data and data.get("raw") is not None:
-                raw = int(data.get("raw", 4095))
-                pct = int(data.get("moisture_percent", 0))
-                now = dt.datetime.now().astimezone()
-                return {
-                    "state": "fresh",
-                    "reason": None,
-                    "raw_adc": raw,
-                    "estimated_percent": pct,
-                    "category": "dry" if pct < 20 else ("moist" if pct < 70 else "wet"),
-                    "updated_at": now.isoformat(timespec="seconds"),
-                    "age_seconds": 1,
-                    "calibration": {"wet_adc": SOIL_WET_ADC, "dry_adc": SOIL_DRY_ADC},
-                    "source": "esp32-serial-dashboard",
-                }, None
+            data = self._request("/status")
         except Exception:
-            pass
+            with self._lock:
+                self._reading = unavailable_soil_reading("esp32_unreachable")
+                self._pump_known = False
+            return
+        if not isinstance(data, dict):
+            return
+        reading, pump = parse_esp32_status(data)
+        with self._lock:
+            self._reading = reading
+            if pump is not None:
+                self._pump_state = pump
+                self._pump_known = True
+                self._on_since = time.monotonic() if pump == "on" else None
+            else:
+                self._pump_known = False
 
-        # 2. Try direct ESP32 Wi-Fi with short 0.4s timeout
-        for host in ("http://10.103.108.192/status", "http://agrimind.local/status"):
-            try:
-                req = urllib.request.Request(host, headers={"Accept": "application/json"})
-                with urllib.request.urlopen(req, timeout=0.4) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-                raw = int(data.get("soil_raw", 4095))
-                pct = int(data.get("soil_percent", 0))
-                cat = data.get("category", "dry")
-                p = data.get("pump", data.get("pump_state", "off"))
-                pump_state = "on" if (p is True or p == "on") else "off"
-                now = dt.datetime.now().astimezone()
-                return {
-                    "state": "fresh",
-                    "reason": None,
-                    "raw_adc": raw,
-                    "estimated_percent": pct,
-                    "category": cat,
-                    "updated_at": now.isoformat(timespec="seconds"),
-                    "age_seconds": 1,
-                    "calibration": {"wet_adc": SOIL_WET_ADC, "dry_adc": SOIL_DRY_ADC},
-                    "source": "esp32-live-hardware",
-                }, pump_state
-            except Exception:
+    def send_pump_action(self, command: str) -> tuple[bool, str, str]:
+        if not self.configured:
+            return False, "unknown", "hardware_not_configured"
+        if command not in ("start", "stop"):
+            return False, self.get_pump_info()[0], "invalid_command"
+        if not os.getenv("AGRIMIND_ESP32_TOKEN", "").strip():
+            return False, "unknown", "esp32_token_not_configured"
+        action = "on" if command == "start" else "off"
+        try:
+            data = self._request(f"/pump/{action}", mutate=True)
+        except Exception:
+            with self._lock:
+                self._pump_known = False
+            return False, "unknown", "controller_unreachable"
+        actual = None
+        if isinstance(data, dict):
+            _, actual = parse_esp32_status(data)
+        if actual is None:
+            actual = action
+        accepted = actual == action
+        with self._lock:
+            self._pump_state = actual
+            self._pump_known = True
+            self._on_since = time.monotonic() if actual == "on" else None
+        reason = ("pump_started" if actual == "on" else "pump_stopped") if accepted else "pump_state_mismatch"
+        return accepted, actual, reason
+
+    def _watchdog(self) -> None:
+        while self._running:
+            time.sleep(2.0)
+            with self._lock:
+                on_since = self._on_since
+            if on_since is None:
                 continue
+            if time.monotonic() - on_since >= self.max_on_seconds:
+                logging.getLogger("agrimind-pi").warning(
+                    "ESP32 pump watchdog: forcing OFF after %ss continuous runtime", self.max_on_seconds
+                )
+                try:
+                    self.send_pump_action("stop")
+                except Exception as exc:
+                    logging.getLogger("agrimind-pi").warning("ESP32 watchdog stop failed: %s", exc)
 
-        return unavailable_soil_reading("esp32_unreachable"), None
 
+def parse_esp32_status(data: dict[str, Any]) -> tuple[dict[str, Any], str | None]:
+    """Parse AgriMind ESP32 telemetry or a simple relay-only firmware payload."""
+    pump_state: str | None = None
+    if "pump" in data or "pump_state" in data:
+        raw_pump = data.get("pump", data.get("pump_state", "off"))
+        pump_state = "on" if (raw_pump is True or str(raw_pump).lower() == "on") else "off"
+    elif isinstance(data.get("state"), bool):
+        pump_state = "on" if data["state"] else "off"
 
-telemetry_poller = ESP32TelemetryPoller()
+    if "soil_raw" not in data and "soil_percent" not in data:
+        return unavailable_soil_reading("relay_only_no_soil_sensor"), pump_state
+
+    try:
+        raw = int(data.get("soil_raw", SOIL_DRY_ADC))
+        pct = max(0, min(100, int(data.get("soil_percent", 0))))
+    except (TypeError, ValueError):
+        return unavailable_soil_reading("invalid_esp32_payload"), pump_state
+    category = data.get("category") or ("dry" if pct < 20 else "moist" if pct < 70 else "wet")
+    now = dt.datetime.now().astimezone()
+    return {
+        "state": "fresh",
+        "reason": None,
+        "raw_adc": raw,
+        "estimated_percent": pct,
+        "category": category,
+        "updated_at": now.isoformat(timespec="seconds"),
+        "age_seconds": 0,
+        "calibration": {"wet_adc": SOIL_WET_ADC, "dry_adc": SOIL_DRY_ADC},
+        "source": "esp32-live-hardware",
+    }, pump_state
+
 
 def read_soil_dashboard() -> dict[str, Any]:
-    """Read soil moisture instantly from the background telemetry poller."""
-    return telemetry_poller.get_soil_reading()
+    """Read the local serial dashboard over loopback HTTP only.
+
+    Bounded, connection-closed, and never opens the serial device itself, so a
+    status request can neither block on hardware nor steal the dashboard's port.
+    """
+    conn = http.client.HTTPConnection(SOIL_DASHBOARD_HOST, SOIL_DASHBOARD_PORT, timeout=SOIL_DASHBOARD_TIMEOUT)
+    try:
+        conn.request("GET", SOIL_DASHBOARD_PATH, headers={"Accept": "application/json", "Connection": "close"})
+        response = conn.getresponse()
+        if response.status != HTTPStatus.OK:
+            return unavailable_soil_reading("dashboard_unavailable")
+        raw = response.read(SOIL_DASHBOARD_MAX_BYTES + 1)
+        if len(raw) > SOIL_DASHBOARD_MAX_BYTES:
+            return unavailable_soil_reading("dashboard_response_too_large")
+        return parse_soil_dashboard_payload(json.loads(raw.decode("utf-8")))
+    except Exception:
+        return unavailable_soil_reading("dashboard_unavailable")
+    finally:
+        conn.close()
 
 
 def json_bytes(value: Any) -> bytes:
@@ -672,9 +825,9 @@ class CameraStreamManager:
 class OpenCVPersonAnimalWatcher:
     """Real-time pure-OpenCV background thread detecting Person and Animals with automated short video recording."""
 
-    def __init__(self, state: Any, model_path: str = "/opt/agrimind/backend/models/yolox_nano.onnx"):
+    def __init__(self, state: Any, model_path: str | None = None):
         self.state = state
-        self.model_path = model_path
+        self.model_path = model_path or default_model_path()
         self.net = None
         self.cooldown = 15.0
         self._last_trigger = 0.0
@@ -843,6 +996,8 @@ class AgriMindState:
         capture_store: SafetyHistoryStore | None = None,
         bluetooth_manager: BluetoothAudioManager | None = None,
         soil_reader: Callable[[], dict[str, Any]] | None = None,
+        esp32_node: "ESP32FieldNode | None" = None,
+        enable_watch_loops: bool = True,
     ) -> None:
         if not token:
             raise ValueError("an API token is required")
@@ -858,13 +1013,23 @@ class AgriMindState:
         self.bluetooth_manager = bluetooth_manager or BluetoothAudioManager()
         self.auto_deterrent = AutomatedDeterrentEngine(self.bluetooth_manager)
         self.auto_deterrent.start()
-        self.soil_reader = soil_reader or read_soil_dashboard
+        # An unconfigured field node keeps every actuator command fail-closed.
+        self.esp32_node = esp32_node if esp32_node is not None else ESP32FieldNode()
+        self.soil_reader = soil_reader or self._read_soil
         self.latest_ai_detections: list[str] = []
-        self.animal_watch_active: bool = True
+        self.animal_watch_active: bool = bool(enable_watch_loops)
         self.camera_streamer = CameraStreamManager(device=CAMERA_DEVICE, target_fps=15)
         self.opencv_watcher = OpenCVPersonAnimalWatcher(self)
-        self._watch_thread = threading.Thread(target=self._animal_watch_loop, name="animal-watch-loop", daemon=True)
-        self._watch_thread.start()
+        if enable_watch_loops:
+            self._watch_thread = threading.Thread(target=self._animal_watch_loop, name="animal-watch-loop", daemon=True)
+            self._watch_thread.start()
+
+    def _read_soil(self) -> dict[str, Any]:
+        """Prefer commissioned ESP32 telemetry, else the local serial dashboard."""
+        if self.esp32_node.configured:
+            self.esp32_node.poll_once()
+            return self.esp32_node.get_soil_reading()
+        return read_soil_dashboard()
 
     def _animal_watch_loop(self) -> None:
         """Periodically inspects live camera frame for animals/intruders and triggers deterrents automatically."""
@@ -889,17 +1054,22 @@ class AgriMindState:
                 if self._safety_history_store is None:
                     directory = os.getenv(
                         "EDGE_SAFETY_HISTORY_DIR",
-                        "/var/lib/agrimind-edge/safety-history",
+                        "/var/lib/agrimind/safety-history",
                     )
                     self._safety_history_store = SafetyHistoryStore(directory)
         return self._safety_history_store
 
     def authorized(self, header: str | None) -> bool:
+        """Constant-time comparison against the single configured owner token.
+
+        There is deliberately no secondary/fallback/"legacy" credential: a shared
+        hardcoded token would be a universal backdoor across every deployment.
+        """
         prefix = "Bearer "
         supplied = header[len(prefix):].strip() if header and header.startswith(prefix) else ""
-        supp_b = supplied.encode("utf-8")
-        secondary_b = b"3RhmDj7pMAdSRyeFiwquF6EfFp1-h-8wf0pa49LOr-XyED0nzHPCuukSRck7nTOA"
-        return hmac.compare_digest(supp_b, self.token) or hmac.compare_digest(supp_b, secondary_b)
+        if not supplied:
+            return False
+        return hmac.compare_digest(supplied.encode("utf-8"), self.token)
 
     def status(self) -> dict[str, Any]:
         scan = read_shared_scan()
@@ -913,7 +1083,10 @@ class AgriMindState:
         if not isinstance(soil_reading, dict):
             soil_reading = unavailable_soil_reading("invalid_dashboard_data")
 
-        pump_state = telemetry_poller.get_pump_state()
+        # Never fabricate hardware verification: the pump is only "known" when a
+        # commissioned ESP32 node actually answered with its relay state.
+        pump_state, pump_known = self.esp32_node.get_pump_info()
+        faults = [] if pump_known else ["esp32_pump_not_verified"]
 
         return {
             "service": SERVICE,
@@ -921,15 +1094,15 @@ class AgriMindState:
             "device_id": self.device_id,
             "timestamp": utc_now(),
             "hardware": {
-                "pump_output_verified": True,
+                "pump_output_verified": pump_known,
                 "camera_connected": camera_connected,
             },
             "safety": {
-                "latched": False,
-                "interlocks_ok": True,
-                "faults": [],
+                "latched": not pump_known,
+                "interlocks_ok": pump_known,
+                "faults": faults,
             },
-            "pump": {"state": pump_state, "state_known": True},
+            "pump": {"state": pump_state if pump_known else "unknown", "state_known": pump_known},
             "sensors": {"esp32_soil_moisture": soil_reading},
             "camera": {
                 "connected": camera_connected,
@@ -1153,40 +1326,38 @@ class AgriMindState:
         return res.get("reading_hi" if language == "hi" else "reading_en", "")
 
     def handle_pump_command(self, command: str, request_id: str) -> dict[str, Any]:
+        """Idempotent pump command against an explicitly commissioned ESP32 node.
+
+        With no node configured this fails closed and says so, instead of pretending
+        to switch a relay or blocking on unreachable hardcoded addresses.
+        """
         prior = self.journal.get_response(request_id)
         if prior is not None:
             return prior
-        
-        accepted = False
-        action = "on" if command == "start" else "off"
-        for host_base in ("http://agrimind.local", "http://esp32.local", "http://10.103.108.192", "http://10.91.102.193"):
-            try:
-                target = f"{host_base}/pump/{action}"
-                req = urllib.request.Request(target, headers={"Accept": "application/json"})
-                with urllib.request.urlopen(req, timeout=2.0) as resp:
-                    if resp.status == HTTPStatus.OK:
-                        accepted = True
-                        telemetry_poller.set_pump_state("on" if action == "on" else "off")
-                        break
-            except Exception:
-                continue
 
-        new_state = "on" if (command == "start" and accepted) else "off"
-        response: dict[str, Any] = {
-            "request_id": request_id,
-            "accepted": accepted,
-        }
-        if not accepted:
-            response["reason"] = "controller_unreachable"
+        if not self.esp32_node.configured:
+            reason = "hardware_not_configured" if command == "start" else "no_hardware_adapter"
+            response: dict[str, Any] = {
+                "request_id": request_id,
+                "accepted": False,
+                "reason": reason,
+            }
+            self.journal.save_response(request_id, response)
+            self.journal.record(event="pump_command", request_id=request_id, accepted=False, reason=reason)
+            return response
+
+        accepted, actual_state, reason = self.esp32_node.send_pump_action(command)
+        response = {"request_id": request_id, "accepted": accepted}
+        if accepted:
+            response["state"] = actual_state
         else:
-            response["state"] = new_state
-            
-        reason = "pump_started" if (command == "start" and accepted) else ("pump_stopped" if accepted else "controller_unreachable")
+            response["reason"] = reason
         self.journal.save_response(request_id, response)
         self.journal.record(event="pump_command", request_id=request_id, accepted=accepted, reason=reason)
         return response
 
     def reject_command(self, command: str, request_id: str) -> dict[str, Any]:
+        """Deprecated alias kept for callers of the original fail-closed baseline."""
         return self.handle_pump_command(command, request_id)
 
 
@@ -1323,6 +1494,17 @@ AI_SCANNER_HTML = """<!DOCTYPE html>
 </div>
 
 <div class="card">
+  <div class="card-title">🔑 हब Access Token</div>
+  <p style="font-size:12px; color:var(--muted); margin:0 0 10px;">
+    यह पेज कोई पासवर्ड नहीं रखता। अपना owner token नीचे डालें — यह सिर्फ़ इसी ब्राउज़र में सेव होता है।
+  </p>
+  <input id="tokenInput" type="password" autocomplete="off" placeholder="AGRIMIND_PI_TOKEN"
+         style="width:100%; padding:12px; border:1px solid var(--line); border-radius:12px; font-size:14px;">
+  <button class="sound-btn" style="margin-top:10px;" onclick="saveToken()">🔓 कनेक्ट करें</button>
+  <div id="tokenStatus" style="font-size:12px; color:var(--muted); margin-top:8px;">टोकन सेव नहीं है</div>
+</div>
+
+<div class="card">
   <div class="speaker-badge">
     <span>🔊</span> <strong>Noise VIBE 2</strong> कनेक्टेड & रेडी
   </div>
@@ -1372,8 +1554,33 @@ AI_SCANNER_HTML = """<!DOCTYPE html>
 </div>
 
 <script>
-const TOKEN = "3RhmDj7pMAdSRyeFiwquF6EfFp1-h-8wf0pa49LOr-XyED0nzHPCuukSRck7nTOA";
+// No credential is ever embedded in served HTML. The owner pastes their own
+// token, which stays in this browser's localStorage only.
+let TOKEN = localStorage.getItem('agrimind_pi_token') || '';
 let selectedB64 = null;
+
+function refreshTokenStatus() {
+  const el = document.getElementById('tokenStatus');
+  if (el) el.textContent = TOKEN ? '✅ टोकन इस ब्राउज़र में सेव है' : 'टोकन सेव नहीं है';
+}
+
+function saveToken() {
+  const field = document.getElementById('tokenInput');
+  const value = (field && field.value || '').trim();
+  if (!value) { alert('कृपया अपना AgriMind owner token डालें'); return; }
+  TOKEN = value;
+  localStorage.setItem('agrimind_pi_token', TOKEN);
+  if (field) field.value = '';
+  refreshTokenStatus();
+}
+
+function requireToken() {
+  if (TOKEN) return true;
+  alert('पहले ऊपर अपना हब Access Token डालकर कनेक्ट करें');
+  return false;
+}
+
+document.addEventListener('DOMContentLoaded', refreshTokenStatus);
 
 function handleFile(input) {
   const file = input.files[0];
@@ -1395,6 +1602,7 @@ function clearImage() {
 }
 
 async function scanImage() {
+  if (!requireToken()) return;
   if (!selectedB64) {
     alert("कृपया पहले फ़ोटो खींचें या चुनें!");
     return;
@@ -1478,6 +1686,7 @@ function renderResult(data) {
 }
 
 async function playTest(soundId) {
+  if (!requireToken()) return;
   try {
     const res = await fetch('/api/bluetooth/test-play', {
       method: 'POST',
@@ -1932,6 +2141,8 @@ def build_server(
     capture_store: SafetyHistoryStore | None = None,
     bluetooth_manager: BluetoothAudioManager | None = None,
     soil_reader: Callable[[], dict[str, Any]] | None = None,
+    esp32_node: "ESP32FieldNode | None" = None,
+    enable_watch_loops: bool = True,
 ) -> ThreadingHTTPServer:
     state = AgriMindState(
         token,
@@ -1940,6 +2151,8 @@ def build_server(
         capture_store=capture_store,
         bluetooth_manager=bluetooth_manager,
         soil_reader=soil_reader,
+        esp32_node=esp32_node,
+        enable_watch_loops=enable_watch_loops,
     )
     # Give each server its own state. Mutating Handler.state globally would make
     # multiple in-process servers (including isolated tests) share camera readers.
@@ -1948,7 +2161,7 @@ def build_server(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Safe hardware-free AgriMind Pi API")
+    parser = argparse.ArgumentParser(description="AgriMind Pi API (fail-closed until an ESP32 node is commissioned)")
     parser.add_argument("--host", default=os.getenv("AGRIMIND_PI_HOST", DEFAULT_HOST))
     parser.add_argument("--port", type=int, default=int(os.getenv("AGRIMIND_PI_PORT", str(DEFAULT_PORT))))
     args = parser.parse_args()

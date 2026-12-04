@@ -88,7 +88,9 @@ def _detections(value: Any) -> list[dict[str, Any]]:
             if label not in ANIMAL_LABELS:
                 label = "cow"
         else:
-            kind = "human" if label == "person" else "animal"
+            # Reject unknown kinds instead of silently relabelling them as cattle:
+            # a safety archive must never contain fabricated classifications.
+            raise ValueError("capture detection kind is invalid")
         if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
             confidence = 0.8
         confidence = float(confidence)

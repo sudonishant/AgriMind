@@ -46,3 +46,9 @@ venv/
 .idea/
 .vscode/
 .DS_Store
+
+# Generated Slate deployment bundle
+agrimind-slate-app.zip
+
+# Release binaries belong in GitHub Releases, not Git history
+Builds/

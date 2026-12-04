@@ -23,6 +23,10 @@ def test_capture_is_pi_local_persistent_and_manually_deletable(tmp_path):
         "captured_at": "2026-11-11T10:00:00Z",
         "detections": [PERSON],
         "image_bytes": len(JPEG),
+        # Optional clip metadata is additive; an image-only capture reports none.
+        "has_video": False,
+        "video_bytes": 0,
+        "video_url": None,
     }
     assert "path" not in json.dumps(result).lower()
     assert "image_base64" not in json.dumps(result)

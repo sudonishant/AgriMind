@@ -222,7 +222,13 @@ class BluetoothAudioManager:
                            text=True, timeout=timeout or self.command_timeout, check=True)
         return res.stdout or ""
 
-    def _safe_error(self, exc: Exception) -> str:
+    @staticmethod
+    def _safe_error(exc: Exception) -> str:
+        """Map an exception to a safe, non-leaking error code.
+
+        Static so callers can use it without an instance (the HTTP handler relies
+        on this while reporting a failed scan).
+        """
         if isinstance(exc, subprocess.TimeoutExpired): return "command_timeout"
         if isinstance(exc, subprocess.CalledProcessError):
             err = (exc.stderr or exc.stdout or "").lower()
@@ -291,7 +297,7 @@ class BluetoothAudioManager:
             status = self.controller_status()
             if status.get("powered") is not True: raise RuntimeError("bluetooth_unavailable")
             try:
-                self._run([ctl, "--timeout", str(duration_seconds), "scan", "on"], timeout=float(duration_seconds + 4))
+                self._run([ctl, "--timeout", str(duration_seconds), "scan", "on"], timeout=float(duration_seconds) + 1.0)
                 out = self._run([ctl, "devices"])
                 parsed = self.parse_devices(out)
                 results = []
@@ -320,9 +326,13 @@ class BluetoothAudioManager:
                 if not mac: return {"ok": False, "error": "invalid_address"}
                 ctl = self._which("bluetoothctl")
                 if not ctl: return {"ok": False, "error": "bluetooth_unavailable"}
-                self._run([ctl, "pair", mac])
-                self._run([ctl, "trust", mac])
+                self._run([ctl, "--timeout", str(int(self.command_timeout)), "pair", mac])
+                self._run([ctl, "--timeout", str(int(self.command_timeout)), "trust", mac])
                 post = self._info(mac)
+                # Verify the result instead of trusting the exit code alone: a
+                # failed pairing must never be reported to the app as success.
+                if post.get("paired") is not True:
+                    return {"ok": False, "error": "state_not_verified"}
                 self._verified[mac] = post
                 return {"ok": True, "mac": mac, "name": post.get("name", "")}
             except Exception as exc: return {"ok": False, "error": self._safe_error(exc)}
@@ -332,16 +342,16 @@ class BluetoothAudioManager:
             try:
                 mac, info = self._verified_info(address)
                 if not mac: return {"ok": False, "error": "invalid_address"}
+                # Only an explicitly paired audio sink may be connected. Silently
+                # pairing whatever is nearby would let an API call bond arbitrary
+                # devices and would report unverified hardware as ready.
+                if not info or not info.get("audio_sink"):
+                    return {"ok": False, "error": "unknown_or_not_audio_sink"}
+                if info.get("paired") is not True:
+                    return {"ok": False, "error": "device_not_paired"}
                 ctl = self._which("bluetoothctl")
                 if not ctl: return {"ok": False, "error": "bluetooth_unavailable"}
-                # Auto-pair and trust if not already paired
-                if not info or info.get("paired") is not True:
-                    try:
-                        self._run([ctl, "pair", mac])
-                        self._run([ctl, "trust", mac])
-                    except Exception:
-                        pass
-                self._run([ctl, "connect", mac])
+                self._run([ctl, "--timeout", str(int(self.command_timeout)), "connect", mac])
                 post = self._info(mac)
                 if post.get("connected") is not True: return {"ok": False, "error": "state_not_verified"}
                 self._verified[mac] = post
@@ -357,7 +367,7 @@ class BluetoothAudioManager:
                 ctl = self._which("bluetoothctl")
                 if not ctl: return {"ok": False, "error": "bluetooth_unavailable"}
                 self.stop_playback()
-                self._run([ctl, "disconnect", mac])
+                self._run([ctl, "--timeout", str(int(self.command_timeout)), "disconnect", mac])
                 post = self._info(mac)
                 if post.get("connected") is True: return {"ok": False, "error": "state_not_verified"}
                 self._verified[mac] = post
