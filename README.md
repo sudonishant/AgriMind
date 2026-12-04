@@ -6,13 +6,6 @@ It combines **YOLOX-S (`640x640`) computer vision**, **HSV crop leaf stress dete
 
 ---
 
-## Project Presentation (14-Slide Deck & Vector PDF)
-
-- **PowerPoint Deck (`.pptx`):** [`Presentations/AgriMind_AI_Modern_English_School_Nawada_Aryan_Raj_Prem_Akhilesh_Lav.pptx`](Presentations/AgriMind_AI_Modern_English_School_Nawada_Aryan_Raj_Prem_Akhilesh_Lav.pptx) (`14` widescreen slides, `38` embedded diagrams/captures)
-- **PDF Version (`.pdf`):** [`Presentations/AgriMind_AI_Modern_English_School_Nawada_Aryan_Raj_Prem_Akhilesh_Lav.pdf`](Presentations/AgriMind_AI_Modern_English_School_Nawada_Aryan_Raj_Prem_Akhilesh_Lav.pdf) (`14` vector pages)
-
----
-
 ## Real-World Farming Problems Solved
 
 1. **Nocturnal Wildlife & Bird Crop Raids:** Automated 24x7 perimeter monitoring deters cattle, wild boars, nilgai, dogs, and bird flocks without requiring farmers to guard open fields overnight.
