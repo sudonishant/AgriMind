@@ -403,5 +403,4 @@ shaping it mean a lot. This work is better because of you. Dhanyavaad! 🌾
 3. **IIT Kanpur -> ScaNxt Soil Nutrient Sensing Integration (*Bhu-Parikshak*):** Inspired by **IIT Kanpur** (Prof. Jayant Kumar Singh & team, Dept. of Chemical Engineering) transferring `"Soil Nutrient Sensing Device"` technology to **ScaNxt Scientific Technologies** to take Made-in-Bharat innovation to global markets — combining rapid, chemical-free **Near-Infrared (NIR) Spectroscopy + ML/AI** soil nutrient testing (N, P, K, organic carbon & crop-wise fertilizer guidance) with AgriMind's live ESP32 moisture & fail-closed pump automation.
 
 ---
-
-School Nawada, IIT Kanpur ScaNxt Bhu-Parikshak.</sub>
+</sub>
