@@ -1,6 +1,6 @@
 # AgriMind AI (`v2.4.0+10`) — Edge-AI Smart Crop Protection & Fail-Closed Smart Irrigation Hub
 
-**AgriMind AI** is an open-source, local-first **Edge-AI precision agriculture & smart farm security system** built as a school innovation project at **Modern English School, Nawada (`MES`, Motto: "तमसो मा ज्योतिर्गमय")** by **Team Leader Aryan Raj** and team members **Prem Soumya, Akhilesh Kumar, and Lav Kumar**.
+**AgriMind AI** is an open-source, local-first **Edge-AI precision agriculture & smart farm security system** 
 
 It combines **YOLOX-S (`640x640`) computer vision**, **HSV crop leaf stress detection**, **species-specific bio-acoustic wildlife deterrence + Neural Hindi AI voices**, **live phone-to-speaker walkie-talkie streaming**, **fail-closed ESP32 soil-moisture pump automation**, **WhatsApp photo & reason alerts**, and **Cloudflare HTTP/2 remote HTTPS access** with a pre-built **Flutter Android App (`v2.4.0+10`)**.
 
