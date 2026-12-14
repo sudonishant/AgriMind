@@ -1,0 +1,256 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 980" width="1600" height="980" font-family="DejaVu Sans, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E293B"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16A34A"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7C3AED"/>
+    </marker>
+  </defs>
+
+  <!-- Classic Outer Rounded Frame -->
+  <rect width="1600" height="980" fill="#64748B"/>
+  <rect x="22" y="22" width="1556" height="936" rx="44" fill="#FFFFFF"/>
+
+  <!-- Centered Title -->
+  <text x="800" y="88" text-anchor="middle" font-size="25" font-weight="bold" fill="#0F172A" letter-spacing="0.6">
+    AGRIMIND AI — COMPLETE SYSTEM &amp; RASPBERRY PI + ESP32 CIRCUIT DIAGRAM
+  </text>
+  <text x="800" y="116" text-anchor="middle" font-size="14" fill="#475569">
+    Raspberry Pi 5 / Edge Hub  •  USB Webcam  •  ESP32 (Soil GPIO 34 + Relay GPIO 26)  •  Water Pump  •  BT Speaker  •  App &amp; WhatsApp
+  </text>
+
+  <!-- ==================== 5V DC SUPPLY (TOP CENTER-LEFT) ==================== -->
+  <g id="power-supply">
+    <rect x="370" y="182" width="88" height="96" rx="8" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+    <rect x="380" y="174" width="18" height="8" rx="2" fill="#DC2626"/>
+    <rect x="430" y="174" width="18" height="8" rx="2" fill="#1E293B"/>
+    <rect x="384" y="200" width="60" height="54" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+    <text x="414" y="224" text-anchor="middle" font-size="13" font-weight="bold" fill="#1E3A8A">5V</text>
+    <text x="414" y="242" text-anchor="middle" font-size="10.5" fill="#475569">DC / USB</text>
+    <text x="414" y="298" text-anchor="middle" font-size="13" font-weight="bold" fill="#0F172A">5V Power Supply</text>
+    <text x="368" y="170" font-size="14" font-weight="bold" fill="#DC2626">+</text>
+    <text x="452" y="170" font-size="15" font-weight="bold" fill="#1E293B">−</text>
+  </g>
+
+  <!-- +5V & GND Wires to ESP32 -->
+  <path d="M 389 174 L 389 148 L 516 148 L 516 426 L 584 426" fill="none" stroke="#DC2626" stroke-width="2.5"/>
+  <path d="M 439 174 L 439 160 L 496 160 L 496 458 L 584 458" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+
+  <!-- ==================== CAPACITIVE SOIL SENSOR (TOP LEFT) ==================== -->
+  <g id="soil-sensor">
+    <text x="190" y="176" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0F172A">Capacitive Soil Sensor</text>
+    <rect x="108" y="190" width="164" height="104" rx="8" fill="#1E3A8A" stroke="#0F172A" stroke-width="2"/>
+    <rect x="60" y="216" width="48" height="52" rx="6" fill="#0F172A" stroke="#1E293B" stroke-width="1.5"/>
+    <line x1="68" y1="232" x2="100" y2="232" stroke="#FBBF24" stroke-width="2"/>
+    <line x1="68" y1="252" x2="100" y2="252" stroke="#FBBF24" stroke-width="2"/>
+    <rect x="140" y="218" width="42" height="44" rx="3" fill="#0F172A" stroke="#94A3B8" stroke-width="1"/>
+    <text x="161" y="244" text-anchor="middle" font-size="10" fill="#E2E8F0">TL555</text>
+    <rect x="242" y="204" width="24" height="76" rx="3" fill="#0F172A"/>
+    <rect x="249" y="214" width="10" height="10" fill="#FBBF24"/>
+    <text x="236" y="223" text-anchor="end" font-size="10.5" font-weight="bold" fill="#FFFFFF">VCC</text>
+    <rect x="249" y="237" width="10" height="10" fill="#FBBF24"/>
+    <text x="236" y="246" text-anchor="end" font-size="10.5" font-weight="bold" fill="#FFFFFF">GND</text>
+    <rect x="249" y="260" width="10" height="10" fill="#FBBF24"/>
+    <text x="236" y="269" text-anchor="end" font-size="10.5" font-weight="bold" fill="#FFFFFF">AOUT</text>
+  </g>
+  <!-- +3.3V & GND symbols -->
+  <path d="M 259 219 L 314 219 L 314 192" fill="none" stroke="#EA580C" stroke-width="2.3"/>
+  <polygon points="305,192 323,192 314,177" fill="#EA580C"/>
+  <text x="314" y="170" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#EA580C">+3.3V</text>
+
+  <path d="M 259 242 L 340 242 L 340 276" fill="none" stroke="#1E293B" stroke-width="2.1"/>
+  <line x1="325" y1="276" x2="355" y2="276" stroke="#1E293B" stroke-width="2.3"/>
+  <line x1="331" y1="283" x2="349" y2="283" stroke="#1E293B" stroke-width="1.9"/>
+  <line x1="336" y1="290" x2="344" y2="290" stroke="#1E293B" stroke-width="1.6"/>
+  <text x="340" y="306" text-anchor="middle" font-size="11" font-weight="bold" fill="#1E293B">GND</text>
+
+  <!-- AOUT -> GPIO 34 -->
+  <path d="M 259 265 L 302 265 L 302 356 L 548 356 L 548 522 L 584 522" fill="none" stroke="#16A34A" stroke-width="2.6" marker-end="url(#arr-g)"/>
+  <text x="425" y="346" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#15803D">Soil Signal (GPIO 34 / ADC1)</text>
+
+  <!-- ==================== RASPBERRY PI 5 + EDGE HUB (BOTTOM LEFT) ==================== -->
+  <g id="raspberry-pi-5">
+    <text x="230" y="394" text-anchor="middle" font-size="14.5" font-weight="bold" fill="#9D174D">Raspberry Pi 5 / Edge-AI Hub</text>
+    <!-- Green Pi PCB -->
+    <rect x="66" y="408" width="330" height="232" rx="12" fill="#166534" stroke="#0F172A" stroke-width="2.4"/>
+    <!-- GPIO 40-pin Header -->
+    <rect x="86" y="420" width="184" height="22" rx="3" fill="#0F172A" stroke="#FBBF24" stroke-width="1.2"/>
+    <text x="178" y="435" text-anchor="middle" font-size="10" font-weight="bold" fill="#FDE68A">40-Pin GPIO Header</text>
+    <!-- Broadcom SoC Chip -->
+    <rect x="136" y="468" width="76" height="74" rx="6" fill="#CBD5E1" stroke="#475569" stroke-width="1.8"/>
+    <text x="174" y="501" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#0F172A">BCM2712</text>
+    <text x="174" y="517" text-anchor="middle" font-size="9.5" fill="#334155">Pi 5 SoC</text>
+    <!-- USB 3.0 & Ethernet Ports Right Edge -->
+    <rect x="336" y="428" width="54" height="44" rx="4" fill="#94A3B8" stroke="#334155" stroke-width="1.4"/>
+    <text x="363" y="454" text-anchor="middle" font-size="10" font-weight="bold" fill="#0F172A">ETH</text>
+    <rect x="336" y="484" width="54" height="44" rx="4" fill="#2563EB" stroke="#1E3A8A" stroke-width="1.4"/>
+    <text x="363" y="510" text-anchor="middle" font-size="10" font-weight="bold" fill="#FFFFFF">USB 3</text>
+    <rect x="336" y="540" width="54" height="44" rx="4" fill="#475569" stroke="#1E293B" stroke-width="1.4"/>
+    <text x="363" y="566" text-anchor="middle" font-size="10" font-weight="bold" fill="#FFFFFF">USB-C</text>
+    <!-- Software Stack Badge inside Pi -->
+    <rect x="84" y="556" width="234" height="72" rx="8" fill="#0F172A" stroke="#10B981" stroke-width="1.2"/>
+    <text x="201" y="576" text-anchor="middle" font-size="11" font-weight="bold" fill="#A7F3D0">YOLOX-S (640x640) + Leaf HSV</text>
+    <text x="201" y="595" text-anchor="middle" font-size="10.5" fill="#E2E8F0">70–85% Gate • Bio-Acoustic Audio</text>
+    <text x="201" y="614" text-anchor="middle" font-size="10.5" fill="#FDE68A">Server :8080 • WhatsApp :8095</text>
+  </g>
+
+  <!-- USB Webcam -> Raspberry Pi 5 USB 3.0 -->
+  <g id="usb-webcam">
+    <rect x="66" y="688" width="144" height="84" rx="10" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+    <circle cx="114" cy="730" r="24" fill="#0F172A" stroke="#38BDF8" stroke-width="2.5"/>
+    <circle cx="114" cy="730" r="10" fill="#0284C7"/>
+    <text x="176" y="724" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#FFFFFF">USB</text>
+    <text x="176" y="742" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#A7F3D0">Webcam</text>
+  </g>
+  <path d="M 138 688 L 138 662 L 363 662 L 363 640" fill="none" stroke="#0284C7" stroke-width="2.5" marker-end="url(#arr-b)"/>
+
+  <!-- Bluetooth Speaker <- Raspberry Pi 5 Wireless -->
+  <g id="bt-speaker">
+    <rect x="242" y="688" width="154" height="84" rx="10" fill="#334155" stroke="#D97706" stroke-width="2"/>
+    <text x="319" y="716" text-anchor="middle" font-size="12" font-weight="bold" fill="#FDE68A">Bluetooth Speaker</text>
+    <text x="319" y="736" text-anchor="middle" font-size="10.5" fill="#FFFFFF">Crossbeats (bLUE)</text>
+    <text x="319" y="756" text-anchor="middle" font-size="10" fill="#A7F3D0">Wildlife + Live Mic</text>
+  </g>
+  <path d="M 319 640 L 319 688" fill="none" stroke="#D97706" stroke-width="2.5" stroke-dasharray="5 3" marker-end="url(#arr)"/>
+
+  <!-- Wi-Fi Link (Raspberry Pi 5 <-> ESP32) -->
+  <path d="M 396 506 L 478 506 L 478 556 L 584 556" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-dasharray="7 4" marker-start="url(#arr-b)" marker-end="url(#arr-b)"/>
+  <rect x="412" y="482" width="126" height="20" rx="5" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="475" y="496" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#1D4ED8">Wi-Fi (agrimind.local)</text>
+
+  <!-- ==================== ESP32-WROOM-32 MICROCONTROLLER (CENTER) ==================== -->
+  <g id="esp32-board">
+    <text x="705" y="310" text-anchor="middle" font-size="15" font-weight="bold" fill="#0F172A">ESP32-WROOM-32</text>
+    <text x="705" y="330" text-anchor="middle" font-size="12.5" fill="#475569">Field Sensor &amp; Relay Node</text>
+    <rect x="584" y="344" width="242" height="314" rx="12" fill="#1E293B" stroke="#0F172A" stroke-width="2.5"/>
+    <rect x="628" y="356" width="154" height="54" rx="6" fill="#CBD5E1" stroke="#64748B" stroke-width="1.8"/>
+    <text x="705" y="381" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1E293B">ESP-WROOM-32</text>
+    <text x="705" y="399" text-anchor="middle" font-size="10" fill="#475569">Wi-Fi + BLE SoC</text>
+    <rect x="676" y="630" width="58" height="28" rx="3" fill="#94A3B8" stroke="#475569" stroke-width="1.5"/>
+    <text x="705" y="649" text-anchor="middle" font-size="10" font-weight="bold" fill="#0F172A">USB</text>
+
+    <!-- Left Pins -->
+    <rect x="594" y="418" width="16" height="16" fill="#FBBF24"/>
+    <text x="616" y="431" font-size="11.5" font-weight="bold" fill="#FCA5A5">VIN (5V)</text>
+    <rect x="594" y="450" width="16" height="16" fill="#FBBF24"/>
+    <text x="616" y="463" font-size="11.5" font-weight="bold" fill="#E2E8F0">GND</text>
+    <rect x="594" y="482" width="16" height="16" fill="#FBBF24"/>
+    <text x="616" y="495" font-size="11.5" font-weight="bold" fill="#FDBA74">3.3V</text>
+    <rect x="594" y="514" width="16" height="16" fill="#FBBF24"/>
+    <text x="616" y="527" font-size="11.5" font-weight="bold" fill="#86EFAC">GPIO 34</text>
+    <rect x="594" y="546" width="16" height="16" fill="#FBBF24"/>
+    <text x="616" y="559" font-size="11.5" font-weight="bold" fill="#93C5FD">Wi-Fi STA</text>
+
+    <!-- Right Pins -->
+    <rect x="800" y="440" width="16" height="16" fill="#FBBF24"/>
+    <text x="792" y="453" text-anchor="end" font-size="11.5" font-weight="bold" fill="#93C5FD">GPIO 26</text>
+    <rect x="800" y="480" width="16" height="16" fill="#FBBF24"/>
+    <text x="792" y="493" text-anchor="end" font-size="11.5" font-weight="bold" fill="#CBD5E1">GPIO 0</text>
+    <rect x="800" y="520" width="16" height="16" fill="#FBBF24"/>
+    <text x="792" y="533" text-anchor="end" font-size="11.5" font-weight="bold" fill="#E2E8F0">GND</text>
+  </g>
+
+  <!-- ==================== RELAY DRIVER & WATER PUMP AC CIRCUIT (RIGHT) ==================== -->
+  <path d="M 826 448 L 892 448" fill="none" stroke="#2563EB" stroke-width="2.5"/>
+  <polyline points="892,448 900,438 912,458 924,438 936,458 948,438 956,448" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <text x="924" y="428" text-anchor="middle" font-size="12" font-weight="bold" fill="#0F172A">R1 (1kΩ)</text>
+  <path d="M 956 448 L 1018 448" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+
+  <circle cx="1038" cy="448" r="24" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+  <line x1="1028" y1="432" x2="1028" y2="464" stroke="#1E293B" stroke-width="3"/>
+  <line x1="1028" y1="440" x2="1048" y2="426" stroke="#1E293B" stroke-width="2"/>
+  <line x1="1028" y1="456" x2="1048" y2="470" stroke="#1E293B" stroke-width="2"/>
+  <polygon points="1042,470 1048,470 1046,463" fill="#1E293B"/>
+  <text x="1072" y="446" font-size="12" font-weight="bold" fill="#0F172A">Q1 / Opto</text>
+  <text x="1072" y="462" font-size="11" fill="#475569">Active-LOW</text>
+
+  <path d="M 1048 470 L 1048 518" fill="none" stroke="#1E293B" stroke-width="2.2"/>
+  <line x1="1032" y1="518" x2="1064" y2="518" stroke="#1E293B" stroke-width="2.5"/>
+  <line x1="1038" y1="525" x2="1058" y2="525" stroke="#1E293B" stroke-width="2"/>
+  <line x1="1044" y1="532" x2="1052" y2="532" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="1048" y="550" text-anchor="middle" font-size="11" font-weight="bold" fill="#1E293B">GND</text>
+
+  <path d="M 1048 426 L 1048 330 L 1126 330" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <path d="M 1084 330 L 1084 230 L 1126 230" fill="none" stroke="#1E293B" stroke-width="2"/>
+  <polygon points="1076,288 1092,288 1084,268" fill="#1E293B"/>
+  <line x1="1075" y1="268" x2="1093" y2="268" stroke="#1E293B" stroke-width="2.5"/>
+  <text x="1066" y="282" text-anchor="end" font-size="11.5" font-weight="bold" fill="#0F172A">D1</text>
+
+  <path d="M 1126 230 L 1126 196" fill="none" stroke="#DC2626" stroke-width="2.5"/>
+  <polygon points="1116,196 1136,196 1126,180" fill="#DC2626"/>
+  <text x="1126" y="172" text-anchor="middle" font-size="12" font-weight="bold" fill="#DC2626">+5V (VIN)</text>
+
+  <rect x="1104" y="210" width="174" height="170" rx="10" fill="none" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <text x="1191" y="200" text-anchor="middle" font-size="13" font-weight="bold" fill="#991B1B">5V Relay (K1)</text>
+  <path d="M 1126 230 L 1126 248 C 1140 248 1140 262 1126 262 C 1140 262 1140 276 1126 276 C 1140 276 1140 290 1126 290 C 1140 290 1140 304 1126 304 L 1126 330"
+        fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <circle cx="1220" cy="332" r="5" fill="#1E293B"/>
+  <text x="1220" y="354" text-anchor="middle" font-size="11" font-weight="bold" fill="#1E293B">COM</text>
+  <circle cx="1192" cy="258" r="5" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+  <text x="1174" y="262" text-anchor="end" font-size="11" fill="#475569">NC</text>
+  <circle cx="1248" cy="258" r="5" fill="#FFFFFF" stroke="#DC2626" stroke-width="2"/>
+  <text x="1258" y="262" font-size="11" font-weight="bold" fill="#DC2626">NO</text>
+  <line x1="1220" y1="327" x2="1196" y2="263" stroke="#1E293B" stroke-width="2.8"/>
+
+  <!-- AC Socket + Pump Motor -->
+  <rect x="1310" y="382" width="96" height="44" rx="6" fill="#E2E8F0" stroke="#475569" stroke-width="1.8"/>
+  <circle cx="1336" cy="404" r="6" fill="#DC2626"/>
+  <circle cx="1380" cy="404" r="6" fill="#1E293B"/>
+  <text x="1358" y="444" text-anchor="middle" font-size="12" font-weight="bold" fill="#991B1B">230V AC Line</text>
+  <path d="M 1336 398 L 1336 332 L 1225 332" fill="none" stroke="#DC2626" stroke-width="2.5" stroke-dasharray="6 3"/>
+  <text x="1290" y="324" text-anchor="middle" font-size="11" font-weight="bold" fill="#DC2626">AC Live (L)</text>
+  <path d="M 1248 253 L 1248 208 L 1384 208 L 1384 284 L 1404 284" fill="none" stroke="#D97706" stroke-width="2.8"/>
+
+  <text x="1450" y="226" text-anchor="middle" font-size="14" font-weight="bold" fill="#0369A1">Water Pump (Load)</text>
+  <circle cx="1450" cy="284" r="46" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.5"/>
+  <text x="1450" y="280" text-anchor="middle" font-size="16" font-weight="bold" fill="#0369A1">M</text>
+  <text x="1450" y="300" text-anchor="middle" font-size="11" fill="#0C4A6E">AC Pump</text>
+  <path d="M 1496 284 L 1540 284 L 1540 392" fill="none" stroke="#0891B2" stroke-width="4" marker-end="url(#arr)"/>
+  <text x="1508" y="412" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#0E7490">To Crop Pot</text>
+  <path d="M 1450 330 L 1450 404 L 1386 404" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <text x="1420" y="422" text-anchor="middle" font-size="11" font-weight="bold" fill="#1E293B">Neutral (N)</text>
+
+  <!-- ==================== CLOUD, MOBILE APP & WHATSAPP (BOTTOM RIGHT) ==================== -->
+  <rect x="858" y="582" width="684" height="190" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+  <rect x="876" y="596" width="648" height="32" rx="8" fill="#1D4ED8"/>
+  <text x="1200" y="617" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#FFFFFF">
+    CLOUDFLARE HTTPS TUNNEL, ANDROID APP (v2.4.0+10) &amp; WHATSAPP ALERTS
+  </text>
+  <text x="880" y="652" font-size="12" fill="#0F172A">• Cloudflare Named Tunnel (--protocol http2) connects Raspberry Pi 5 / Edge Hub securely over HTTPS</text>
+  <text x="880" y="678" font-size="12" fill="#0F172A">• Android App &amp; Web HUD: Live Camera, Saved Threat Pictures, Pump Safety Lock, &amp; Live Walkie-Mic</text>
+  <text x="880" y="704" font-size="12" fill="#0F172A">• WhatsApp QR Bridge (:8095): Sends annotated threat photos with Action Taken + Reason log</text>
+  <text x="880" y="732" font-size="12" font-weight="bold" fill="#B91C1C">• Fail-Closed Safety: Pump stays Latched OFF when ESP32 is offline; students wire 3.3V/5V DC only</text>
+  <text x="880" y="756" font-size="11.5" font-weight="bold" fill="#15803D">• Future Ready: IR Night Vision + Multi-Camera Mesh + IIT Kanpur–ScaNxt Soil Nutrient Sensing</text>
+
+  <!-- Cloud link from Pi 5 / Hub to Cloud/App box -->
+  <path d="M 396 594 L 542 594 L 542 710 L 854 710" fill="none" stroke="#7C3AED" stroke-width="2.5" stroke-dasharray="6 3" marker-start="url(#arr-p)" marker-end="url(#arr-p)"/>
+  <rect x="598" y="699" width="184" height="22" rx="6" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="690" y="714" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#6D28D9">Cloudflare HTTPS + App</text>
+
+  <!-- ==================== LEGEND BAR ==================== -->
+  <rect x="64" y="824" width="1472" height="84" rx="14" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5"/>
+  <line x1="94" y1="856" x2="144" y2="856" stroke="#DC2626" stroke-width="3.5"/>
+  <text x="154" y="861" font-size="12" font-weight="bold" fill="#0F172A">+5V DC (VIN)</text>
+  <line x1="284" y1="856" x2="334" y2="856" stroke="#EA580C" stroke-width="3.5"/>
+  <text x="344" y="861" font-size="12" font-weight="bold" fill="#0F172A">+3.3V (Sensor)</text>
+  <line x1="484" y1="856" x2="534" y2="856" stroke="#1E293B" stroke-width="3.5"/>
+  <text x="544" y="861" font-size="12" font-weight="bold" fill="#0F172A">GND / Neutral</text>
+  <line x1="684" y1="856" x2="734" y2="856" stroke="#16A34A" stroke-width="3.5"/>
+  <text x="744" y="861" font-size="12" font-weight="bold" fill="#0F172A">GPIO 34 (ADC1)</text>
+  <line x1="904" y1="856" x2="954" y2="856" stroke="#2563EB" stroke-width="3.5"/>
+  <text x="964" y="861" font-size="12" font-weight="bold" fill="#0F172A">GPIO 26 / Wi-Fi</text>
+  <line x1="1134" y1="856" x2="1184" y2="856" stroke="#D97706" stroke-width="3.5"/>
+  <text x="1194" y="861" font-size="12" font-weight="bold" fill="#0F172A">Switched AC Load</text>
+  <line x1="1354" y1="856" x2="1404" y2="856" stroke="#7C3AED" stroke-width="3.5" stroke-dasharray="5 3"/>
+  <text x="1414" y="861" font-size="12" font-weight="bold" fill="#0F172A">HTTPS Tunnel</text>
+  <text x="800" y="892" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#475569">
+    AgriMind AI  •  github.com/sudonishant/AgriMind  •  Maintained by sudonishant
+  </text>
+</svg>

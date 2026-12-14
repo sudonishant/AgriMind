@@ -15,6 +15,7 @@ It combines **YOLOX-S (`640x640`) computer vision**, **HSV crop leaf stress dete
 
 | Diagram | Description | Preview |
 |---|---|---|
+| **Full Pi + ESP32 Circuit (SVG)** | Complete Raspberry Pi 5 + ESP32 + Webcam + Soil + Relay + Pump + App & WhatsApp diagram | ![Full Pi & ESP32 Circuit](docs/images/agrimind_full_pi_circuit_diagram.svg) |
 | **Hardware Circuit Diagram (SVG)** | Classic ESP32 + Soil Sensor + Active-LOW Relay + Water Pump schematic | ![Hardware Circuit Diagram](docs/images/agrimind_circuit_diagram.svg) |
 | **Exploded Hardware & Wiring (SVG)** | Full exploded view & pin-to-pin color-coded wire schematic | ![Exploded Wiring SVG](docs/images/agrimind_exploded_wiring_detailed.svg) |
 | **Working Prototype Flow** | Physical testbed (water bucket, soil probe, Crossbeats Bluetooth speaker) -> Edge Hub -> App screens | ![Working Prototype Flow](docs/images/prototype_demo_diagram.png) |
