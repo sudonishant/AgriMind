@@ -1,0 +1,266 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 960" width="1600" height="960" font-family="DejaVu Sans, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E293B"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16A34A"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Rounded Frame (Classic Reference Style) -->
+  <rect width="1600" height="960" fill="#64748B"/>
+  <rect x="22" y="22" width="1556" height="916" rx="46" fill="#FFFFFF"/>
+
+  <!-- Centered Schematic Title -->
+  <text x="800" y="96" text-anchor="middle" font-size="25" font-weight="bold" fill="#0F172A" letter-spacing="0.8">
+    AGRIMIND AI — HARDWARE CIRCUIT DIAGRAM
+  </text>
+  <text x="800" y="124" text-anchor="middle" font-size="14" fill="#475569">
+    ESP32-WROOM-32  •  Capacitive Soil Sensor (GPIO 34)  •  Active-LOW 5V Relay &amp; Water Pump Load (GPIO 26)
+  </text>
+
+  <!-- ==================== 5V USB / DC SUPPLY (TOP LEFT) ==================== -->
+  <g id="power-supply">
+    <!-- Battery / Adapter Icon -->
+    <rect x="370" y="196" width="90" height="104" rx="8" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+    <rect x="380" y="188" width="18" height="8" rx="2" fill="#DC2626"/>
+    <rect x="432" y="188" width="18" height="8" rx="2" fill="#1E293B"/>
+    <rect x="384" y="216" width="62" height="58" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+    <text x="415" y="242" text-anchor="middle" font-size="13" font-weight="bold" fill="#1E3A8A">5V</text>
+    <text x="415" y="260" text-anchor="middle" font-size="11" fill="#475569">USB / DC</text>
+    <text x="415" y="318" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0F172A">5V DC Supply</text>
+    <text x="370" y="184" font-size="14" font-weight="bold" fill="#DC2626">+</text>
+    <text x="454" y="184" font-size="15" font-weight="bold" fill="#1E293B">−</text>
+  </g>
+
+  <!-- Power Wires from 5V Supply to ESP32 -->
+  <!-- +5V Red wire -->
+  <path d="M 389 182 L 389 154 L 516 154 L 516 440 L 584 440" fill="none" stroke="#DC2626" stroke-width="2.5"/>
+  <circle cx="516" cy="440" r="4" fill="#DC2626"/>
+  <!-- - GND Black wire -->
+  <path d="M 441 182 L 441 166 L 496 166 L 496 472 L 584 472" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <circle cx="496" cy="472" r="4" fill="#1E293B"/>
+
+  <!-- ==================== CAPACITIVE SOIL MOISTURE SENSOR (LEFT MID) ==================== -->
+  <g id="soil-sensor">
+    <text x="200" y="346" text-anchor="middle" font-size="14" font-weight="bold" fill="#0F172A">Capacitive Soil Sensor</text>
+    <!-- PCB Body -->
+    <rect x="115" y="362" width="170" height="110" rx="8" fill="#1E3A8A" stroke="#0F172A" stroke-width="2"/>
+    <!-- Probe tip left -->
+    <rect x="64" y="390" width="52" height="54" rx="6" fill="#0F172A" stroke="#1E293B" stroke-width="1.5"/>
+    <line x1="72" y1="406" x2="108" y2="406" stroke="#FBBF24" stroke-width="2"/>
+    <line x1="72" y1="428" x2="108" y2="428" stroke="#FBBF24" stroke-width="2"/>
+    <!-- IC & Potentiometer on sensor -->
+    <rect x="148" y="392" width="42" height="46" rx="3" fill="#0F172A" stroke="#94A3B8" stroke-width="1"/>
+    <text x="169" y="419" text-anchor="middle" font-size="10" fill="#E2E8F0">TL555</text>
+    <!-- 3-pin Header -->
+    <rect x="252" y="378" width="26" height="78" rx="3" fill="#0F172A"/>
+    <rect x="260" y="388" width="10" height="10" fill="#FBBF24"/>
+    <text x="245" y="397" text-anchor="end" font-size="11" font-weight="bold" fill="#FFFFFF">VCC</text>
+    <rect x="260" y="412" width="10" height="10" fill="#FBBF24"/>
+    <text x="245" y="421" text-anchor="end" font-size="11" font-weight="bold" fill="#FFFFFF">GND</text>
+    <rect x="260" y="436" width="10" height="10" fill="#FBBF24"/>
+    <text x="245" y="445" text-anchor="end" font-size="11" font-weight="bold" fill="#FFFFFF">AOUT</text>
+  </g>
+
+  <!-- +3.3V Symbol above Soil Sensor VCC -->
+  <path d="M 270 393 L 326 393 L 326 364" fill="none" stroke="#EA580C" stroke-width="2.5"/>
+  <polygon points="316,364 336,364 326,348" fill="#EA580C"/>
+  <text x="326" y="340" text-anchor="middle" font-size="12" font-weight="bold" fill="#EA580C">+3.3V</text>
+
+  <!-- GND Symbol for Soil Sensor -->
+  <path d="M 270 417 L 352 417 L 352 454" fill="none" stroke="#1E293B" stroke-width="2.2"/>
+  <line x1="336" y1="454" x2="368" y2="454" stroke="#1E293B" stroke-width="2.5"/>
+  <line x1="342" y1="461" x2="362" y2="461" stroke="#1E293B" stroke-width="2"/>
+  <line x1="348" y1="468" x2="356" y2="468" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="352" y="486" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1E293B">GND</text>
+
+  <!-- Soil AOUT -> ESP32 GPIO 34 (ADC1) -->
+  <path d="M 270 441 L 316 441 L 316 534 L 584 534" fill="none" stroke="#16A34A" stroke-width="2.8" marker-end="url(#arr-g)"/>
+  <text x="442" y="524" text-anchor="middle" font-size="12" font-weight="bold" fill="#15803D">Analog Signal (GPIO 34 / ADC1)</text>
+
+  <!-- ==================== EDGE-AI HUB & BLUETOOTH SPEAKER (BOTTOM LEFT) ==================== -->
+  <g id="edge-hub-wireless">
+    <text x="200" y="588" text-anchor="middle" font-size="14" font-weight="bold" fill="#0F172A">Edge-AI Hub &amp; Bluetooth Speaker</text>
+    <rect x="86" y="604" width="228" height="156" rx="10" fill="#0F172A" stroke="#10B981" stroke-width="2.2"/>
+    <rect x="98" y="618" width="204" height="32" rx="6" fill="#059669"/>
+    <text x="200" y="639" text-anchor="middle" font-size="13" font-weight="bold" fill="#FFFFFF">Laptop Hub (:8080)</text>
+    <text x="104" y="672" font-size="11.5" fill="#A7F3D0">• USB Webcam (YOLOX-S)</text>
+    <text x="104" y="694" font-size="11.5" fill="#E2E8F0">• Leaf HSV + 70–85% Gate</text>
+    <text x="104" y="716" font-size="11.5" fill="#FDE68A">• Crossbeats BT Speaker</text>
+    <text x="104" y="738" font-size="11.5" fill="#93C5FD">• Cloudflare HTTPS + App</text>
+  </g>
+  <!-- Wi-Fi Link (Hub <-> ESP32) -->
+  <path d="M 314 682 L 460 682 L 460 568 L 584 568" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-dasharray="7 4" marker-start="url(#arr-b)" marker-end="url(#arr-b)"/>
+  <rect x="342" y="670" width="124" height="22" rx="5" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="404" y="685" text-anchor="middle" font-size="11" font-weight="bold" fill="#1D4ED8">Wi-Fi (agrimind.local)</text>
+
+  <!-- ==================== ESP32-WROOM-32 MICROCONTROLLER (CENTER) ==================== -->
+  <g id="esp32-board">
+    <text x="705" y="314" text-anchor="middle" font-size="15" font-weight="bold" fill="#0F172A">ESP32-WROOM-32</text>
+    <text x="705" y="334" text-anchor="middle" font-size="13" fill="#475569">Microcontroller</text>
+
+    <!-- Main Dark PCB -->
+    <rect x="584" y="348" width="242" height="316" rx="12" fill="#1E293B" stroke="#0F172A" stroke-width="2.5"/>
+    <!-- RF Metal Shield Top -->
+    <rect x="628" y="360" width="154" height="58" rx="6" fill="#CBD5E1" stroke="#64748B" stroke-width="1.8"/>
+    <text x="705" y="387" text-anchor="middle" font-size="13" font-weight="bold" fill="#1E293B">ESP-WROOM-32</text>
+    <text x="705" y="405" text-anchor="middle" font-size="10.5" fill="#475569">Wi-Fi + BLE SoC</text>
+
+    <!-- Micro-USB Port Bottom -->
+    <rect x="676" y="636" width="58" height="28" rx="3" fill="#94A3B8" stroke="#475569" stroke-width="1.5"/>
+    <text x="705" y="655" text-anchor="middle" font-size="10" font-weight="bold" fill="#0F172A">USB</text>
+
+    <!-- Left Pin Headers -->
+    <rect x="594" y="426" width="16" height="16" fill="#FBBF24"/>
+    <text x="616" y="439" font-size="12" font-weight="bold" fill="#FCA5A5">VIN (5V)</text>
+
+    <rect x="594" y="458" width="16" height="16" fill="#FBBF24"/>
+    <text x="616" y="471" font-size="12" font-weight="bold" fill="#E2E8F0">GND</text>
+
+    <rect x="594" y="490" width="16" height="16" fill="#FBBF24"/>
+    <text x="616" y="503" font-size="12" font-weight="bold" fill="#FDBA74">3.3V</text>
+
+    <rect x="594" y="522" width="16" height="16" fill="#FBBF24"/>
+    <text x="616" y="535" font-size="12" font-weight="bold" fill="#86EFAC">GPIO 34</text>
+
+    <rect x="594" y="554" width="16" height="16" fill="#FBBF24"/>
+    <text x="616" y="567" font-size="12" font-weight="bold" fill="#93C5FD">Wi-Fi STA</text>
+
+    <!-- Right Pin Headers -->
+    <rect x="800" y="446" width="16" height="16" fill="#FBBF24"/>
+    <text x="792" y="459" text-anchor="end" font-size="12" font-weight="bold" fill="#93C5FD">GPIO 26</text>
+
+    <rect x="800" y="486" width="16" height="16" fill="#FBBF24"/>
+    <text x="792" y="499" text-anchor="end" font-size="12" font-weight="bold" fill="#CBD5E1">GPIO 0</text>
+
+    <rect x="800" y="526" width="16" height="16" fill="#FBBF24"/>
+    <text x="792" y="539" text-anchor="end" font-size="12" font-weight="bold" fill="#E2E8F0">GND</text>
+  </g>
+
+  <!-- ==================== RELAY DRIVER & WATER PUMP AC CIRCUIT (RIGHT) ==================== -->
+  <!-- GPIO 26 -> Resistor R1 -> Transistor Q1 (2N2222 / Opto Driver) -> 5V Relay Coil K1 -->
+  <!-- Wire GPIO 26 out -->
+  <path d="M 826 454 L 892 454" fill="none" stroke="#2563EB" stroke-width="2.5"/>
+  <!-- Resistor R1 Zigzag -->
+  <polyline points="892,454 900,444 912,464 924,444 936,464 948,444 956,454" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <text x="924" y="434" text-anchor="middle" font-size="12" font-weight="bold" fill="#0F172A">R1 (1kΩ)</text>
+  <!-- Wire R1 -> Transistor Base -->
+  <path d="M 956 454 L 1018 454" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+
+  <!-- Transistor Q1 Symbol (2N2222 / Opto Driver) -->
+  <circle cx="1038" cy="454" r="24" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+  <line x1="1028" y1="438" x2="1028" y2="470" stroke="#1E293B" stroke-width="3"/>
+  <line x1="1028" y1="446" x2="1048" y2="432" stroke="#1E293B" stroke-width="2"/>
+  <line x1="1028" y1="462" x2="1048" y2="476" stroke="#1E293B" stroke-width="2"/>
+  <polygon points="1042,476 1048,476 1046,469" fill="#1E293B"/>
+  <text x="1072" y="452" font-size="12" font-weight="bold" fill="#0F172A">Q1 / Opto</text>
+  <text x="1072" y="468" font-size="11" fill="#475569">Active-LOW</text>
+
+  <!-- Q1 Emitter to GND -->
+  <path d="M 1048 476 L 1048 524" fill="none" stroke="#1E293B" stroke-width="2.2"/>
+  <line x1="1032" y1="524" x2="1064" y2="524" stroke="#1E293B" stroke-width="2.5"/>
+  <line x1="1038" y1="531" x2="1058" y2="531" stroke="#1E293B" stroke-width="2"/>
+  <line x1="1044" y1="538" x2="1052" y2="538" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="1048" y="556" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1E293B">GND</text>
+
+  <!-- Collector up to Relay Coil + Flyback Diode -->
+  <path d="M 1048 432 L 1048 336 L 1126 336" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+
+  <!-- Flyback Diode D1 (1N4007) parallel with Relay Coil -->
+  <path d="M 1084 336 L 1084 236 L 1126 236" fill="none" stroke="#1E293B" stroke-width="2"/>
+  <polygon points="1076,294 1092,294 1084,274" fill="#1E293B"/>
+  <line x1="1075" y1="274" x2="1093" y2="274" stroke="#1E293B" stroke-width="2.5"/>
+  <text x="1066" y="288" text-anchor="end" font-size="11.5" font-weight="bold" fill="#0F172A">D1</text>
+
+  <!-- +5V VIN to Top of Relay Coil -->
+  <path d="M 1126 236 L 1126 202" fill="none" stroke="#DC2626" stroke-width="2.5"/>
+  <polygon points="1116,202 1136,202 1126,186" fill="#DC2626"/>
+  <text x="1126" y="178" text-anchor="middle" font-size="12" font-weight="bold" fill="#DC2626">+5V (VIN)</text>
+
+  <!-- Relay Module Dashed Enclosure -->
+  <rect x="1104" y="216" width="174" height="170" rx="10" fill="none" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <text x="1191" y="206" text-anchor="middle" font-size="13" font-weight="bold" fill="#991B1B">5V Relay (K1)</text>
+
+  <!-- Relay Coil Loops -->
+  <path d="M 1126 236 L 1126 254 C 1140 254 1140 268 1126 268 C 1140 268 1140 282 1126 282 C 1140 282 1140 296 1126 296 C 1140 296 1140 310 1126 310 L 1126 336"
+        fill="none" stroke="#1E293B" stroke-width="2.5"/>
+
+  <!-- Relay SPDT Switch Contacts -->
+  <!-- Moving Arm (COM) -->
+  <circle cx="1220" cy="338" r="5" fill="#1E293B"/>
+  <text x="1220" y="360" text-anchor="middle" font-size="11" font-weight="bold" fill="#1E293B">COM</text>
+  <!-- NC Contact (Left, Open) -->
+  <circle cx="1192" cy="264" r="5" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+  <text x="1174" y="268" text-anchor="end" font-size="11" fill="#475569">NC</text>
+  <!-- NO Contact (Right -> Pump) -->
+  <circle cx="1248" cy="264" r="5" fill="#FFFFFF" stroke="#DC2626" stroke-width="2"/>
+  <text x="1258" y="268" font-size="11" font-weight="bold" fill="#DC2626">NO</text>
+  <!-- Switch Blade (resting towards NC = Fail-Closed OFF) -->
+  <line x1="1220" y1="333" x2="1196" y2="269" stroke="#1E293B" stroke-width="2.8"/>
+
+  <!-- ==================== WATER PUMP MOTOR LOAD & 230V AC SOCKET ==================== -->
+  <!-- AC Mains Terminal Block -->
+  <rect x="1310" y="388" width="96" height="44" rx="6" fill="#E2E8F0" stroke="#475569" stroke-width="1.8"/>
+  <circle cx="1336" cy="410" r="6" fill="#DC2626"/>
+  <circle cx="1380" cy="410" r="6" fill="#1E293B"/>
+  <text x="1358" y="452" text-anchor="middle" font-size="12" font-weight="bold" fill="#991B1B">230V AC Line</text>
+
+  <!-- Live (L) -> Relay COM -->
+  <path d="M 1336 404 L 1336 338 L 1225 338" fill="none" stroke="#DC2626" stroke-width="2.5" stroke-dasharray="6 3"/>
+  <text x="1290" y="330" text-anchor="middle" font-size="11" font-weight="bold" fill="#DC2626">AC Live (L)</text>
+
+  <!-- Relay NO -> Water Pump Motor (Load 1) -->
+  <path d="M 1248 259 L 1248 214 L 1384 214 L 1384 290 L 1404 290" fill="none" stroke="#D97706" stroke-width="2.8"/>
+
+  <!-- Water Pump Motor Symbol + Housing -->
+  <g id="water-pump-load">
+    <text x="1450" y="232" text-anchor="middle" font-size="14" font-weight="bold" fill="#0369A1">Water Pump (Load)</text>
+    <circle cx="1450" cy="290" r="46" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.5"/>
+    <text x="1450" y="286" text-anchor="middle" font-size="16" font-weight="bold" fill="#0369A1">M</text>
+    <text x="1450" y="306" text-anchor="middle" font-size="11" fill="#0C4A6E">AC Pump</text>
+    <!-- Pipe from Pump to Crop -->
+    <path d="M 1496 290 L 1540 290 L 1540 398" fill="none" stroke="#0891B2" stroke-width="4" marker-end="url(#arr)"/>
+    <text x="1508" y="418" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#0E7490">To Crop Pot</text>
+  </g>
+
+  <!-- Neutral Return (Pump -> AC Neutral) -->
+  <path d="M 1450 336 L 1450 410 L 1386 410" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <text x="1420" y="428" text-anchor="middle" font-size="11" font-weight="bold" fill="#1E293B">Neutral (N)</text>
+
+  <!-- ==================== FAIL-CLOSED & CALIBRATION CALLOUT BOX (BOTTOM RIGHT) ==================== -->
+  <rect x="856" y="592" width="688" height="168" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+  <text x="878" y="624" font-size="13.5" font-weight="bold" fill="#0F172A">CIRCUIT PINOUT &amp; FAIL-CLOSED SAFETY NOTES:</text>
+  <text x="878" y="652" font-size="11.4" fill="#1E293B">1. Soil Sensor (AOUT -&gt; GPIO 34): Uses ADC1 on 3.3V so Wi-Fi stays active (Dry=4095, Wet=1050).</text>
+  <text x="878" y="678" font-size="11.4" fill="#1E293B">2. Relay Driver (GPIO 26 -&gt; R1 -&gt; Q1/Opto -&gt; K1): Active-LOW trigger; NC rests open when OFF.</text>
+  <text x="878" y="704" font-size="11.4" fill="#B91C1C" font-weight="bold">3. Fail-Closed Lock: If ESP32 disconnects from Hub, pump stays Latched OFF to stop flooding.</text>
+  <text x="878" y="732" font-size="11.4" fill="#15803D" font-weight="bold">4. Isolated Bench Rule: Students wire 3.3V/5V DC logic only; 230V AC load stays insulated.</text>
+
+  <!-- ==================== FOOTER BAR ==================== -->
+  <rect x="64" y="810" width="1472" height="84" rx="14" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5"/>
+  <line x1="94" y1="842" x2="144" y2="842" stroke="#DC2626" stroke-width="3.5"/>
+  <text x="154" y="847" font-size="12.5" font-weight="bold" fill="#0F172A">+5V DC (VIN)</text>
+
+  <line x1="294" y1="842" x2="344" y2="842" stroke="#EA580C" stroke-width="3.5"/>
+  <text x="354" y="847" font-size="12.5" font-weight="bold" fill="#0F172A">+3.3V (Sensor)</text>
+
+  <line x1="504" y1="842" x2="554" y2="842" stroke="#1E293B" stroke-width="3.5"/>
+  <text x="564" y="847" font-size="12.5" font-weight="bold" fill="#0F172A">GND / Neutral</text>
+
+  <line x1="714" y1="842" x2="764" y2="842" stroke="#16A34A" stroke-width="3.5"/>
+  <text x="774" y="847" font-size="12.5" font-weight="bold" fill="#0F172A">ADC1 Signal (GPIO 34)</text>
+
+  <line x1="964" y1="842" x2="1014" y2="842" stroke="#2563EB" stroke-width="3.5"/>
+  <text x="1024" y="847" font-size="12.5" font-weight="bold" fill="#0F172A">Relay Control (GPIO 26)</text>
+
+  <line x1="1234" y1="842" x2="1284" y2="842" stroke="#D97706" stroke-width="3.5"/>
+  <text x="1294" y="847" font-size="12.5" font-weight="bold" fill="#0F172A">Switched AC Load (NO)</text>
+
+  <text x="800" y="878" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#475569">
+    AgriMind AI  •  github.com/sudonishant/AgriMind  •  Maintained by sudonishant
+  </text>
+</svg>
