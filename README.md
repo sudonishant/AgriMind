@@ -6,6 +6,25 @@ It combines **YOLOX-S (`640x640`) computer vision**, **HSV crop leaf stress dete
 
 ---
 
+## Project Presentation (14-Slide Deck & Vector PDF)
+
+- **PowerPoint Deck (`.pptx`):** [`Presentations/AgriMind_AI_Modern_English_School_Nawada_Aryan_Raj_Prem_Akhilesh_Lav.pptx`](Presentations/AgriMind_AI_Modern_English_School_Nawada_Aryan_Raj_Prem_Akhilesh_Lav.pptx) (`14` widescreen slides, `38` embedded diagrams/captures)
+- **PDF Version (`.pdf`):** [`Presentations/AgriMind_AI_Modern_English_School_Nawada_Aryan_Raj_Prem_Akhilesh_Lav.pdf`](Presentations/AgriMind_AI_Modern_English_School_Nawada_Aryan_Raj_Prem_Akhilesh_Lav.pdf) (`14` vector pages)
+
+## Drawings & Design Diagrams
+
+| Diagram | Description | Preview |
+|---|---|---|
+| **System Architecture** | End-to-End Edge Hub, ESP32, Cloudflare Tunnel & Mobile/WhatsApp flow | ![System Architecture](docs/images/arch_v24_diagram.png) |
+| **ESP32 Wiring Schematic** | Pin-to-pin Soil Moisture (`GPIO 34`) & Active-LOW Pump Relay (`GPIO 26`) | ![ESP32 Wiring](docs/images/esp32_wiring_diagram.png) |
+| **Bio-Acoustic Deterrents** | Species-to-sound escalation matrix & Hindi AI voices | ![Bio-Acoustic Matrix](docs/images/species_deterrent_diagram.png) |
+| **Action & Reason Audit** | `LaptopEventJournal` `action_taken` + `reason` pipeline | ![Audit Trail](docs/images/action_reason_audit_diagram.png) |
+| **Security & Cloud Layers** | Cloudflare HTTP/2, fail-closed pump lock & secret hygiene | ![Security Layers](docs/images/security_cloud_diagram.png) |
+| **Future: Night & Multi-Cam** | Solar-pole IR Night Vision & Multi-Camera Perimeter Mesh | ![Future Night Vision](docs/images/future_night_multicam.jpg) |
+| **Future: IITK–ScaNxt Soil Tech** | Portable NIR Soil Nutrient Sensing (*Bhu-Parikshak*) integration | ![Future IITK Soil Tech](docs/images/future_iitk_soil_spectrometer.jpg) |
+
+---
+
 ## Real-World Farming Problems Solved
 
 1. **Nocturnal Wildlife & Bird Crop Raids:** Automated 24x7 perimeter monitoring deters cattle, wild boars, nilgai, dogs, and bird flocks without requiring farmers to guard open fields overnight.
