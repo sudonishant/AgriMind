@@ -1,0 +1,272 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" width="1600" height="1040" font-family="DejaVu Sans, Arial, sans-serif">
+  <defs>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16A34A"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0891B2"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1600" height="1040" fill="#F8FAFC"/>
+  <rect x="16" y="16" width="1568" height="1008" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+
+  <!-- Top Header Banner -->
+  <rect x="28" y="28" width="1544" height="86" rx="14" fill="#0B2E20"/>
+  <text x="800" y="64" text-anchor="middle" font-size="26" font-weight="bold" fill="#FFFFFF">
+    AgriMind AI — Detailed Exploded View &amp; Pin-to-Pin Wire Connection Schematic
+  </text>
+  <text x="800" y="96" text-anchor="middle" font-size="15" fill="#A7F3D0">
+    ESP32-WROOM-32  •  GPIO 34 (ADC1) Soil Probe  •  GPIO 26 Active-LOW Pump Relay  •  AC Power &amp; Water Loop  •  Edge-AI Hub (:8080)
+  </text>
+
+  <!-- Zone 1 Background: Power & Irrigation Hydraulics (Left) -->
+  <rect x="36" y="130" width="430" height="710" rx="14" fill="#EFF6FF" stroke="#93C5FD" stroke-width="2" stroke-dasharray="8 5"/>
+  <rect x="52" y="142" width="398" height="34" rx="8" fill="#1E3A8A"/>
+  <text x="251" y="164" text-anchor="middle" font-size="12.2" font-weight="bold" fill="#FFFFFF">
+    ZONE 1: POWER DISTRIBUTION &amp; WATER HYDRAULICS
+  </text>
+
+  <!-- Zone 2 Background: Exploded ESP32 & Sensor Wiring (Center) -->
+  <rect x="486" y="130" width="628" height="710" rx="14" fill="#F0FDF4" stroke="#86EFAC" stroke-width="2" stroke-dasharray="8 5"/>
+  <rect x="502" y="142" width="596" height="34" rx="8" fill="#15803D"/>
+  <text x="800" y="164" text-anchor="middle" font-size="14" font-weight="bold" fill="#FFFFFF">
+    ZONE 2: EXPLODED CONTROLLER &amp; SENSOR PIN-TO-PIN WIRING
+  </text>
+
+  <!-- Zone 3 Background: Edge-AI Hub, Deterrence & Remote Access (Right) -->
+  <rect x="1134" y="130" width="430" height="710" rx="14" fill="#FEFCE8" stroke="#FDE047" stroke-width="2" stroke-dasharray="8 5"/>
+  <rect x="1150" y="142" width="398" height="34" rx="8" fill="#B45309"/>
+  <text x="1349" y="164" text-anchor="middle" font-size="14" font-weight="bold" fill="#FFFFFF">
+    ZONE 3: EDGE-AI HUB, AUDIO &amp; CLOUD ACCESS
+  </text>
+
+  <!-- ==================== ZONE 1 COMPONENTS ==================== -->
+  <!-- AC Power Strip -->
+  <rect x="64" y="196" width="374" height="150" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+  <rect x="64" y="196" width="374" height="34" rx="10" fill="#334155"/>
+  <text x="251" y="218" text-anchor="middle" font-size="14" font-weight="bold" fill="#FFFFFF">230V AC Extension Board &amp; 5V Adapters</text>
+  <!-- Sockets / Adapters -->
+  <rect x="86" y="246" width="150" height="82" rx="8" fill="#F1F5F9" stroke="#64748B" stroke-width="1.5"/>
+  <text x="161" y="272" text-anchor="middle" font-size="13" font-weight="bold" fill="#0F172A">5V USB Adapter</text>
+  <text x="161" y="294" text-anchor="middle" font-size="11.5" fill="#334155">USB Cable -&gt; ESP32</text>
+  <text x="161" y="313" text-anchor="middle" font-size="11" fill="#DC2626" font-weight="bold">+5V Regulated Rail</text>
+
+  <rect x="264" y="246" width="152" height="82" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="340" y="272" text-anchor="middle" font-size="13" font-weight="bold" fill="#991B1B">AC Mains Line</text>
+  <text x="340" y="294" text-anchor="middle" font-size="11.5" fill="#7F1D1D">Live (L) -&gt; Relay COM</text>
+  <text x="340" y="313" text-anchor="middle" font-size="11.5" fill="#1E293B">Neutral (N) -&gt; Pump</text>
+
+  <!-- Water Reservoir / Bucket -->
+  <rect x="64" y="384" width="374" height="190" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/>
+  <rect x="64" y="384" width="374" height="34" rx="10" fill="#0369A1"/>
+  <text x="251" y="406" text-anchor="middle" font-size="12.8" font-weight="bold" fill="#FFFFFF">Water Reservoir (Bucket) &amp; Water Pump Motor</text>
+  <!-- Sub-elements inside bucket -->
+  <rect x="86" y="436" width="142" height="118" rx="10" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.8"/>
+  <text x="157" y="472" text-anchor="middle" font-size="13" font-weight="bold" fill="#0369A1">Water Tank</text>
+  <text x="157" y="495" text-anchor="middle" font-size="11.5" fill="#0C4A6E">Clean Water</text>
+  <text x="157" y="515" text-anchor="middle" font-size="11.5" fill="#0C4A6E">Reservoir</text>
+
+  <rect x="256" y="436" width="160" height="118" rx="10" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2"/>
+  <text x="336" y="468" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#1E3A8A">Water Pump</text>
+  <text x="336" y="492" text-anchor="middle" font-size="11.5" fill="#1E40AF">Switched via Relay NO</text>
+  <text x="336" y="512" text-anchor="middle" font-size="11.5" fill="#1E40AF">+ Neutral Return (N)</text>
+  <text x="336" y="534" text-anchor="middle" font-size="11" font-weight="bold" fill="#DC2626">Fail-Closed Default OFF</text>
+
+  <!-- Potted Plant / Crop Root Zone -->
+  <rect x="64" y="616" width="374" height="196" rx="12" fill="#FFFFFF" stroke="#15803D" stroke-width="2"/>
+  <rect x="64" y="616" width="374" height="34" rx="10" fill="#166534"/>
+  <text x="251" y="638" text-anchor="middle" font-size="14" font-weight="bold" fill="#FFFFFF">Potted Crop &amp; Root Soil Zone</text>
+  <rect x="88" y="668" width="326" height="124" rx="10" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5"/>
+  <text x="251" y="698" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#14532D">Plant Pot + Root Zone Soil</text>
+  <text x="251" y="722" text-anchor="middle" font-size="12" fill="#166534">• Receives irrigated water from Pump pipe</text>
+  <text x="251" y="744" text-anchor="middle" font-size="12" fill="#166534">• Soil Moisture Probe inserted 5–7 cm deep</text>
+  <text x="251" y="768" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#0F172A">Calibration: Dry = 4095  |  Wet = 1050</text>
+
+  <!-- Water Pipe Arrow (Pump -> Potted Crop) -->
+  <path d="M 336 554 L 336 608" fill="none" stroke="#0891B2" stroke-width="4" marker-end="url(#arr-cyan)"/>
+  <rect x="262" y="571" width="148" height="22" rx="6" fill="#ECFEFF" stroke="#0891B2" stroke-width="1"/>
+  <text x="336" y="586" text-anchor="middle" font-size="11" font-weight="bold" fill="#0E7490">Water Irrigation Tube</text>
+
+  <!-- ==================== ZONE 2 COMPONENTS ==================== -->
+  <!-- 5V Single-Channel Relay Module (Top Center) -->
+  <rect x="520" y="196" width="560" height="172" rx="12" fill="#FFFFFF" stroke="#B91C1C" stroke-width="2.2"/>
+  <rect x="520" y="196" width="560" height="34" rx="10" fill="#991B1B"/>
+  <text x="800" y="218" text-anchor="middle" font-size="14.5" font-weight="bold" fill="#FFFFFF">5V Single-Channel Opto-Isolated Relay Module (Active-LOW)</text>
+
+  <!-- Relay Left Input Pins -->
+  <rect x="542" y="246" width="220" height="104" rx="8" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.4"/>
+  <text x="652" y="268" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#7F1D1D">Control Pins (DC Side)</text>
+  <circle cx="568" cy="290" r="6" fill="#DC2626"/>
+  <text x="582" y="294" font-size="12" font-weight="bold" fill="#0F172A">VCC  &lt;--  ESP32 VIN (5V)</text>
+  <circle cx="568" cy="314" r="6" fill="#1E293B"/>
+  <text x="582" y="318" font-size="12" font-weight="bold" fill="#0F172A">GND  &lt;--  ESP32 GND</text>
+  <circle cx="568" cy="338" r="6" fill="#2563EB"/>
+  <text x="582" y="342" font-size="12" font-weight="bold" fill="#1D4ED8">IN   &lt;--  GPIO 26 (LOW=ON)</text>
+
+  <!-- Relay Right Output Terminals -->
+  <rect x="818" y="246" width="240" height="104" rx="8" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.4"/>
+  <text x="938" y="268" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#9A3412">Screw Terminals (Load Side)</text>
+  <circle cx="844" cy="292" r="6" fill="#B91C1C"/>
+  <text x="858" y="296" font-size="12" font-weight="bold" fill="#0F172A">COM  &lt;--  AC Live (L)</text>
+  <circle cx="844" cy="318" r="6" fill="#D97706"/>
+  <text x="858" y="322" font-size="12" font-weight="bold" fill="#0F172A">NO   --&gt;  Pump Motor Live</text>
+  <text x="858" y="342" font-size="11" fill="#475569">NC: Unconnected (Fail-Safe)</text>
+
+  <!-- ESP32-WROOM-32 DevKit Board (Center) -->
+  <rect x="596" y="422" width="408" height="218" rx="14" fill="#0F172A" stroke="#10B981" stroke-width="3"/>
+  <rect x="616" y="438" width="368" height="36" rx="8" fill="#059669"/>
+  <text x="800" y="462" text-anchor="middle" font-size="15.5" font-weight="bold" fill="#FFFFFF">ESP32-WROOM-32 DevKit (WIFI_AP_STA)</text>
+  <text x="800" y="492" text-anchor="middle" font-size="12" fill="#A7F3D0">Firmware: agrimind_esp32_node.ino  •  mDNS: agrimind.local</text>
+
+  <!-- Left Header Pins on ESP32 -->
+  <rect x="616" y="508" width="174" height="114" rx="8" fill="#1E293B" stroke="#475569" stroke-width="1.2"/>
+  <text x="703" y="528" text-anchor="middle" font-size="12" font-weight="bold" fill="#FDE68A">Power &amp; Relay Pins</text>
+  <text x="628" y="550" font-size="11.5" fill="#FCA5A5" font-weight="bold">• VIN (5V)  --&gt; Relay VCC</text>
+  <text x="628" y="572" font-size="11.5" fill="#FDBA74" font-weight="bold">• 3.3V      --&gt; Soil VCC</text>
+  <text x="628" y="594" font-size="11.5" fill="#E2E8F0" font-weight="bold">• GND       --&gt; Common GND</text>
+  <text x="628" y="614" font-size="11.5" fill="#93C5FD" font-weight="bold">• GPIO 26   --&gt; Relay IN</text>
+
+  <!-- Right Header Pins on ESP32 -->
+  <rect x="810" y="508" width="174" height="114" rx="8" fill="#1E293B" stroke="#475569" stroke-width="1.2"/>
+  <text x="897" y="528" text-anchor="middle" font-size="12" font-weight="bold" fill="#A7F3D0">Sensor &amp; Boot Pins</text>
+  <text x="822" y="552" font-size="11.5" fill="#86EFAC" font-weight="bold">• GPIO 34 (ADC1) &lt;- AOUT</text>
+  <text x="822" y="574" font-size="11.5" fill="#CBD5E1">• GPIO 0  (BOOT Toggle)</text>
+  <text x="822" y="596" font-size="11.5" fill="#CBD5E1">• Micro-USB (5V Power)</text>
+  <text x="822" y="614" font-size="11" fill="#34D399">AP: ESP32-Smart-Switch</text>
+
+  <!-- Capacitive Soil Moisture Sensor Module (Bottom Center) -->
+  <rect x="520" y="690" width="560" height="132" rx="12" fill="#FFFFFF" stroke="#16A34A" stroke-width="2.2"/>
+  <rect x="520" y="690" width="560" height="32" rx="10" fill="#15803D"/>
+  <text x="800" y="711" text-anchor="middle" font-size="14" font-weight="bold" fill="#FFFFFF">Capacitive Soil Moisture Sensor V1.2 / V2.0 (3.3V Safe Rail)</text>
+
+  <circle cx="570" cy="752" r="6" fill="#EA580C"/>
+  <text x="586" y="756" font-size="12.5" font-weight="bold" fill="#0F172A">VCC  &lt;--  ESP32 3.3V (Safe 0–3.3V ADC range)</text>
+  <circle cx="570" cy="778" r="6" fill="#1E293B"/>
+  <text x="586" y="782" font-size="12.5" font-weight="bold" fill="#0F172A">GND  &lt;--  ESP32 GND (Common Ground)</text>
+  <circle cx="570" cy="804" r="6" fill="#16A34A"/>
+  <text x="586" y="808" font-size="12.5" font-weight="bold" fill="#15803D">AOUT --&gt;  ESP32 GPIO 34 (ADC1 Channel — Reliable during Wi-Fi TX)</text>
+
+  <!-- ==================== ZONE 2 WIRE ROUTING ==================== -->
+  <!-- Relay <-> ESP32 wires -->
+  <path d="M 652 422 L 652 368" fill="none" stroke="#DC2626" stroke-width="3" marker-end="url(#arr-red)"/>
+  <text x="646" y="399" text-anchor="end" font-size="10.5" font-weight="bold" fill="#DC2626">5V VIN</text>
+
+  <path d="M 712 422 L 712 368" fill="none" stroke="#1E293B" stroke-width="3"/>
+  <text x="718" y="399" text-anchor="start" font-size="10.5" font-weight="bold" fill="#1E293B">GND</text>
+
+  <path d="M 776 422 L 776 368" fill="none" stroke="#2563EB" stroke-width="3" marker-end="url(#arr-blue)"/>
+  <text x="783" y="399" text-anchor="start" font-size="10.5" font-weight="bold" fill="#2563EB">GPIO 26</text>
+
+  <!-- ESP32 <-> Soil Sensor wires -->
+  <path d="M 672 640 L 672 690" fill="none" stroke="#EA580C" stroke-width="3" marker-end="url(#arr-amber)"/>
+  <text x="665" y="670" text-anchor="end" font-size="10.5" font-weight="bold" fill="#EA580C">3.3V</text>
+
+  <path d="M 738 640 L 738 690" fill="none" stroke="#1E293B" stroke-width="3"/>
+  <text x="744" y="670" text-anchor="start" font-size="10.5" font-weight="bold" fill="#1E293B">GND</text>
+
+  <path d="M 852 690 L 852 640" fill="none" stroke="#16A34A" stroke-width="3" marker-end="url(#arr-green)"/>
+  <text x="860" y="670" text-anchor="start" font-size="10.5" font-weight="bold" fill="#15803D">GPIO 34 (ADC1)</text>
+
+  <!-- ==================== CROSS-ZONE WIRING (ZONE 1 <-> ZONE 2) ==================== -->
+  <!-- USB 5V Power from Adapter 1 cleanly routed under extension strip to ESP32 -->
+  <path d="M 161 328 L 161 362 L 474 362 L 474 525 L 592 525" fill="none" stroke="#DC2626" stroke-width="3" marker-end="url(#arr-red)"/>
+  <rect x="240" y="351" width="94" height="20" rx="5" fill="#FEF2F2" stroke="#DC2626" stroke-width="1"/>
+  <text x="287" y="365" text-anchor="middle" font-size="10" font-weight="bold" fill="#DC2626">5V USB Cable</text>
+
+  <!-- AC Live from Mains to Relay COM -->
+  <path d="M 416 286 L 516 286" fill="none" stroke="#991B1B" stroke-width="3" stroke-dasharray="6 3" marker-end="url(#arr-red)"/>
+
+  <!-- Relay NO to Water Pump -->
+  <path d="M 844 350 L 844 374 L 460 374 L 460 475 L 420 475" fill="none" stroke="#D97706" stroke-width="3" stroke-dasharray="6 3" marker-end="url(#arr-amber)"/>
+  <rect x="444" y="362" width="118" height="20" rx="5" fill="#FFF7ED" stroke="#D97706" stroke-width="1"/>
+  <text x="503" y="376" text-anchor="middle" font-size="10" font-weight="bold" fill="#B45309">Switched AC NO</text>
+
+  <!-- Soil Sensor Probe Physical Connection into Pot -->
+  <path d="M 520 760 L 442 760" fill="none" stroke="#16A34A" stroke-width="3" stroke-dasharray="5 3" marker-start="url(#arr-green)"/>
+  <text x="480" y="750" text-anchor="middle" font-size="10" font-weight="bold" fill="#15803D">Soil Probe</text>
+
+  <!-- ==================== ZONE 3 COMPONENTS ==================== -->
+  <!-- Laptop Edge Hub -->
+  <rect x="1156" y="196" width="386" height="224" rx="12" fill="#0F172A" stroke="#10B981" stroke-width="2.2"/>
+  <rect x="1156" y="196" width="386" height="34" rx="10" fill="#059669"/>
+  <text x="1349" y="218" text-anchor="middle" font-size="14" font-weight="bold" fill="#FFFFFF">Laptop Edge-AI Hub (:8080)</text>
+  <text x="1176" y="254" font-size="12.5" font-weight="bold" fill="#FDE68A">• Webcam (/dev/video0) -&gt; YOLOX-S 640x640</text>
+  <text x="1176" y="278" font-size="12" fill="#E2E8F0">• Cross-Class NMS (IoU &gt;= 0.62) + CLAHE</text>
+  <text x="1176" y="302" font-size="12" fill="#E2E8F0">• 70%–85% Threat Gate + Leaf HSV Analyzer</text>
+  <text x="1176" y="326" font-size="12" fill="#E2E8F0">• Fail-Closed Pump Lock (Latched if offline)</text>
+  <text x="1176" y="350" font-size="12" fill="#A7F3D0">• Action Taken + Reason SQLite Journal</text>
+  <text x="1176" y="374" font-size="12" fill="#93C5FD">• Polls ESP32 every 2s over Wi-Fi LAN</text>
+  <text x="1176" y="398" font-size="11.5" font-weight="bold" fill="#FBBF24">Routes: /api/status, /pump, /audio/talk, /events</text>
+
+  <!-- Bluetooth Field Speaker -->
+  <rect x="1156" y="446" width="386" height="148" rx="12" fill="#FFFFFF" stroke="#D97706" stroke-width="2"/>
+  <rect x="1156" y="446" width="386" height="34" rx="10" fill="#B45309"/>
+  <text x="1349" y="468" text-anchor="middle" font-size="14" font-weight="bold" fill="#FFFFFF">Bluetooth / PipeWire Speaker (Crossbeats bLUE)</text>
+  <text x="1176" y="502" font-size="12" fill="#0F172A">• Plays species wildlife audio (Tiger/Dog/Hawk/Bee)</text>
+  <text x="1176" y="524" font-size="12" fill="#0F172A">• CC0 Firecracker bursts + edge-tts Hindi voices</text>
+  <text x="1176" y="546" font-size="12" font-weight="bold" fill="#1D4ED8">• Live Mic Broadcast (16 kHz PCM via /audio/talk)</text>
+  <text x="1176" y="570" font-size="11.5" fill="#475569">Bluetooth A2DP Sink / Wired 3.5mm Aux</text>
+
+  <!-- Cloudflare Tunnel + Mobile & WhatsApp Clients -->
+  <rect x="1156" y="620" width="386" height="202" rx="12" fill="#FFFFFF" stroke="#2563EB" stroke-width="2"/>
+  <rect x="1156" y="620" width="386" height="34" rx="10" fill="#1D4ED8"/>
+  <text x="1349" y="642" text-anchor="middle" font-size="14" font-weight="bold" fill="#FFFFFF">Cloudflare HTTPS + Mobile App &amp; WhatsApp</text>
+  <text x="1176" y="676" font-size="12" font-weight="bold" fill="#1E3A8A">• Cloudflare Named Tunnel (--protocol http2)</text>
+  <text x="1176" y="698" font-size="12" fill="#0F172A">• Android APK v2.4.0+10 (Saved Pictures + Mic)</text>
+  <text x="1176" y="720" font-size="12" fill="#0F172A">• Baileys WhatsApp (:8095): Photo + Reason alerts</text>
+  <text x="1176" y="742" font-size="12" fill="#0F172A">• Web HUD &amp; Zoho Catalyst Slate Dashboard</text>
+  <text x="1176" y="768" font-size="11.5" font-weight="bold" fill="#15803D">Bearer Auth enforces safety on all POST controls</text>
+  <text x="1176" y="792" font-size="11" fill="#475569">Public Demo Read-Only View supported cleanly</text>
+
+  <!-- Zone 2 <-> Zone 3 Connections -->
+  <path d="M 1004 510 L 1122 510 L 1122 308 L 1152 308" fill="none" stroke="#2563EB" stroke-width="3" marker-start="url(#arr-blue)" marker-end="url(#arr-blue)"/>
+  <rect x="1032" y="486" width="128" height="22" rx="5" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="1096" y="501" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#1D4ED8">Wi-Fi LAN / mDNS</text>
+
+  <path d="M 1349 420 L 1349 442" fill="none" stroke="#D97706" stroke-width="3" marker-end="url(#arr-amber)"/>
+  <path d="M 1349 594 L 1349 616" fill="none" stroke="#2563EB" stroke-width="3" marker-start="url(#arr-blue)" marker-end="url(#arr-blue)"/>
+
+  <!-- ==================== BOTTOM WIRE COLOR LEGEND & ATTRIBUTION ==================== -->
+  <rect x="36" y="856" width="1528" height="98" rx="12" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="58" y="882" font-size="13" font-weight="bold" fill="#0F172A">WIRE COLOR &amp; SAFETY SPECIFICATION LEGEND:</text>
+
+  <line x1="60" y1="908" x2="110" y2="908" stroke="#DC2626" stroke-width="4"/>
+  <text x="120" y="912" font-size="12" font-weight="bold" fill="#0F172A">+5V DC Power (VIN / Relay VCC)</text>
+
+  <line x1="360" y1="908" x2="410" y2="908" stroke="#EA580C" stroke-width="4"/>
+  <text x="420" y="912" font-size="12" font-weight="bold" fill="#0F172A">+3.3V Regulated (Soil Probe VCC)</text>
+
+  <line x1="690" y1="908" x2="740" y2="908" stroke="#1E293B" stroke-width="4"/>
+  <text x="750" y="912" font-size="12" font-weight="bold" fill="#0F172A">Common Ground (GND)</text>
+
+  <line x1="970" y1="908" x2="1020" y2="908" stroke="#16A34A" stroke-width="4"/>
+  <text x="1030" y="912" font-size="12" font-weight="bold" fill="#0F172A">ADC1 Signal (GPIO 34 &lt;- AOUT)</text>
+
+  <line x1="1280" y1="908" x2="1330" y2="908" stroke="#2563EB" stroke-width="4"/>
+  <text x="1340" y="912" font-size="12" font-weight="bold" fill="#0F172A">Relay Control (GPIO 26)</text>
+
+  <line x1="60" y1="934" x2="110" y2="934" stroke="#D97706" stroke-width="4" stroke-dasharray="6 3"/>
+  <text x="120" y="938" font-size="12" font-weight="bold" fill="#0F172A">Switched AC Load (Relay COM/NO -&gt; Pump)</text>
+
+  <line x1="460" y1="934" x2="510" y2="934" stroke="#0891B2" stroke-width="4"/>
+  <text x="520" y="938" font-size="12" font-weight="bold" fill="#0F172A">Water Flow Pipe (Tank -&gt; Pump -&gt; Crop)</text>
+
+  <text x="860" y="938" font-size="12" font-weight="bold" fill="#B91C1C">Safety Note: Always isolate 230V AC mains inside insulated relay box; ESP32 uses 3.3V logic.</text>
+
+  <!-- School & Team Footer -->
+  <rect x="28" y="968" width="1544" height="44" rx="10" fill="#0B2E20"/>
+  <text x="800" y="995" text-anchor="middle" font-size="14" font-weight="bold" fill="#A7F3D0">
+    Modern English School, Nawada (MES)  •  Leader: Aryan Raj  |  Team: Prem Soumya, Akhilesh Kumar, Lav Kumar  •  github.com/sudonishant/AgriMind
+  </text>
+</svg>
