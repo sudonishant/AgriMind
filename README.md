@@ -1,6 +1,6 @@
 # AgriMind AI (`v2.4.0+10`) — Edge-AI Smart Crop Protection & Fail-Closed Smart Irrigation Hub
 
-**AgriMind AI** is an open-source, local-first **Edge-AI precision agriculture & smart farm security system** 
+**AgriMind AI** is an open-source, local-first **Edge-AI precision agriculture & smart farm security system** designed and built by **sudonishant**.
 
 It combines **YOLOX-S (`640x640`) computer vision**, **HSV crop leaf stress detection**, **species-specific bio-acoustic wildlife deterrence + Neural Hindi AI voices**, **live phone-to-speaker walkie-talkie streaming**, **fail-closed ESP32 soil-moisture pump automation**, **WhatsApp photo & reason alerts**, and **Cloudflare HTTP/2 remote HTTPS access** with a pre-built **Flutter Android App (`v2.4.0+10`)**.
 
@@ -386,15 +386,7 @@ All six run automatically on every push via [`.github/workflows/ci.yml`](.github
 
 ---
 
-## 🙏 Credits & Acknowledgements
-
-### 💚 Big Thanks to **Prem Soumya**
-
-A heartfelt **big thanks to Prem Soumya** 🙏 — for the guidance, encouragement,
-and support behind AgriMind. Your belief in this project and your help in
-shaping it mean a lot. This work is better because of you. Dhanyavaad! 🌾
-
-###  Author / Maintainer
+## 🙏 Author & Maintainer
 
 - **sudonishant** — design, development, and maintenance of AgriMind.
 
@@ -422,6 +414,3 @@ shaping it mean a lot. This work is better because of you. Dhanyavaad! 🌾
 1. **Dedicated Infrared (IR) Night Vision Cameras:** Integrate 850nm IR illuminators & NoIR camera optics on top of our existing CLAHE low-light CV pipeline for clear zero-lux midnight animal recognition.
 2. **Synchronized Multi-Camera Perimeter Mesh:** Wire multiple corner RTSP/USB cameras into one central Laptop Edge Hub with zone-tagged WhatsApp photo alerts and directional speaker routing.
 3. **IIT Kanpur -> ScaNxt Soil Nutrient Sensing Integration (*Bhu-Parikshak*):** Inspired by **IIT Kanpur** (Prof. Jayant Kumar Singh & team, Dept. of Chemical Engineering) transferring `"Soil Nutrient Sensing Device"` technology to **ScaNxt Scientific Technologies** to take Made-in-Bharat innovation to global markets — combining rapid, chemical-free **Near-Infrared (NIR) Spectroscopy + ML/AI** soil nutrient testing (N, P, K, organic carbon & crop-wise fertilizer guidance) with AgriMind's live ESP32 moisture & fail-closed pump automation.
-
----
-</sub>
