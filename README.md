@@ -15,6 +15,7 @@ It combines **YOLOX-S (`640x640`) computer vision**, **HSV crop leaf stress dete
 
 | Diagram | Description | Preview |
 |---|---|---|
+| **Working Prototype Flow** | Physical testbed (water bucket, soil probe, Crossbeats Bluetooth speaker) -> Edge Hub -> App screens | ![Working Prototype Flow](docs/images/prototype_demo_diagram.png) |
 | **System Architecture** | End-to-End Edge Hub, ESP32, Cloudflare Tunnel & Mobile/WhatsApp flow | ![System Architecture](docs/images/arch_v24_diagram.png) |
 | **ESP32 Wiring Schematic** | Pin-to-pin Soil Moisture (`GPIO 34`) & Active-LOW Pump Relay (`GPIO 26`) | ![ESP32 Wiring](docs/images/esp32_wiring_diagram.png) |
 | **Bio-Acoustic Deterrents** | Species-to-sound escalation matrix & Hindi AI voices | ![Bio-Acoustic Matrix](docs/images/species_deterrent_diagram.png) |
