@@ -47,12 +47,15 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-# No personal domain is baked in. Set AGRIMIND_TUNNEL_URL to your own hostname;
-# otherwise the hub reports the LAN address and any quick-tunnel URL it obtains.
+# Public tunnels are DISABLED by default to avoid unintended internet exposure.
+# Set AGRIMIND_ENABLE_PUBLIC_TUNNEL=true explicitly to expose this hub publicly.
+ENABLE_PUBLIC_TUNNEL="${AGRIMIND_ENABLE_PUBLIC_TUNNEL:-false}"
 PERMANENT_URL="${AGRIMIND_TUNNEL_URL:-}"
 PERMANENT_NAME="${AGRIMIND_TUNNEL_NAME:-agrimind-hub}"
 
-if [ -n "${AGRIMIND_TUNNEL_TOKEN:-}" ] && command -v cloudflared >/dev/null 2>&1; then
+if [ "$ENABLE_PUBLIC_TUNNEL" != "true" ]; then
+  echo "[TUNNEL] Public tunnel disabled by default (set AGRIMIND_ENABLE_PUBLIC_TUNNEL=true to opt in)."
+elif [ -n "${AGRIMIND_TUNNEL_TOKEN:-}" ] && command -v cloudflared >/dev/null 2>&1; then
   echo "[TUNNEL] Starting PERMANENT Cloudflare Named Tunnel ($PERMANENT_URL) -> http://127.0.0.1:$PORT ..."
   cloudflared tunnel --no-autoupdate --protocol http2 run --token "$AGRIMIND_TUNNEL_TOKEN" > "$DATA_DIR/cloudflared.log" 2>&1 &
   TUNNEL_PID=$!
@@ -118,7 +121,8 @@ if command -v node >/dev/null 2>&1 && [ -d "$WA_DIR/node_modules" ]; then
   WA_PID=$!
 fi
 
-echo "[SERVER] Dashboard: http://127.0.0.1:$PORT  |  LAN (App HTTP): http://$LAN_IP:$PORT"
-"$VENV_PY" -u "$HUB_DIR/laptop_server.py" --host "${AGRIMIND_PI_HOST:-0.0.0.0}" --port "$PORT" &
+BIND_HOST="${AGRIMIND_PI_HOST:-127.0.0.1}"
+echo "[SERVER] Dashboard: http://${BIND_HOST}:$PORT  |  (LAN IP detected: $LAN_IP; set AGRIMIND_PI_HOST=0.0.0.0 to bind all interfaces)"
+"$VENV_PY" -u "$HUB_DIR/laptop_server.py" --host "$BIND_HOST" --port "$PORT" &
 SERVER_PID=$!
 wait "$SERVER_PID"
