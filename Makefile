@@ -40,7 +40,7 @@ test-pi:
 	cd Pi_Backend && ../$(PY_HUB) -m pytest -q
 
 test-backend:
-	$(PY_BACKEND) -m pytest -q backend/tests tests
+	PYTHONPATH=backend $(PY_BACKEND) -m pytest -q backend/tests tests
 
 test-flutter:
 	flutter test --reporter compact

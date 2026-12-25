@@ -255,8 +255,14 @@ class LaptopHubTests(unittest.TestCase):
     def test_cors_and_annotated_camera_route(self):
         status_opt, headers_opt, _ = self.request("OPTIONS", "/api/status", token=None)
         self.assertEqual(status_opt, 204)
-        self.assertEqual(headers_opt.get("Access-Control-Allow-Origin"), "*")
+        self.assertIsNone(headers_opt.get("Access-Control-Allow-Origin"))
         self.assertIn("Authorization", headers_opt.get("Access-Control-Allow-Headers", ""))
+
+        import os
+        with patch.dict(os.environ, {"AGRIMIND_CORS_ORIGIN": "https://agrimind.neeshant.in"}):
+            st_cors, hdr_cors, _ = self.request("OPTIONS", "/api/status", token=None)
+            self.assertEqual(st_cors, 204)
+            self.assertEqual(hdr_cors.get("Access-Control-Allow-Origin"), "https://agrimind.neeshant.in")
 
         status_ann, headers_ann, raw_ann = self.request("GET", "/api/camera/annotated-frame")
         self.assertEqual(status_ann, 200)

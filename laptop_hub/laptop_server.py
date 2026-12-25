@@ -818,7 +818,10 @@ class LaptopHandler(Handler):
     state: LaptopAgriMindState
 
     def end_headers(self) -> None:
-        self.send_header("Access-Control-Allow-Origin", os.getenv("AGRIMIND_CORS_ORIGIN", "*"))
+        cors_origin = os.getenv("AGRIMIND_CORS_ORIGIN", "").strip()
+        if cors_origin:
+            self.send_header("Access-Control-Allow-Origin", cors_origin)
+            self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         super().end_headers()

@@ -1780,6 +1780,9 @@ class Handler(BaseHTTPRequestHandler):
                     chunk_len = int(line.split(b";")[0], 16)
                 except ValueError:
                     break
+                if chunk_len < 0:
+                    self._send(HTTPStatus.BAD_REQUEST, {"error": "invalid negative chunk size"})
+                    return None
                 if chunk_len == 0:
                     while True:
                         trailer = self.rfile.readline().strip()

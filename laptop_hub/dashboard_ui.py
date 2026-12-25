@@ -638,7 +638,12 @@ async function refreshWhatsAppStatus() {{
       qrImg.style.display = 'none';
       qrPh.style.display = 'block';
       qrPh.innerText = 'Linked: ' + (qr.phone || 'WhatsApp Ready');
-      stText.innerHTML = 'Connected to <b>' + (qr.phone || 'WhatsApp') + '</b>. Text STATUS, PHOTO, PUMP ON from your phone!';
+      stText.textContent = '';
+      stText.appendChild(document.createTextNode('Connected to '));
+      const phoneBold = document.createElement('b');
+      phoneBold.textContent = qr.phone || 'WhatsApp';
+      stText.appendChild(phoneBold);
+      stText.appendChild(document.createTextNode('. Text STATUS, PHOTO, PUMP ON from your phone!'));
     }} else if (qr.state === 'qr' && qr.qr_data_url) {{
       badge.className = 'pill warn';
       badge.innerText = 'Scan QR';
@@ -890,11 +895,26 @@ async function loadHistory() {{
     for (const c of (data.captures || [])) {{
       const card = document.createElement('div');
       card.className = 'cap-card';
-      const labels = (c.detections || []).map(x => x.label).join(', ');
-      card.innerHTML = `<img id="cap_${{c.capture_id}}" alt="${{labels}}"/><div class="cap-meta"><b>${{labels}}</b><br><span style="color:#94a3b8">${{c.captured_at}}</span><br><button class="btn-red" style="padding:4px 8px;margin-top:5px;font-size:10px;" onclick="delCap('${{c.capture_id}}')">Delete</button></div>`;
+      const labels = (c.detections || []).map(x => String(x.label || '')).join(', ');
+      const imgEl = document.createElement('img');
+      imgEl.alt = labels;
+      const metaEl = document.createElement('div');
+      metaEl.className = 'cap-meta';
+      const lblEl = document.createElement('b');
+      lblEl.textContent = labels;
+      const tsEl = document.createElement('span');
+      tsEl.style.color = '#94a3b8';
+      tsEl.textContent = String(c.captured_at || '');
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn-red';
+      delBtn.style.cssText = 'padding:4px 8px;margin-top:5px;font-size:10px;';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', () => delCap(c.capture_id));
+      metaEl.append(lblEl, document.createElement('br'), tsEl, document.createElement('br'), delBtn);
+      card.append(imgEl, metaEl);
       grid.appendChild(card);
-      apiFetch(`/api/safety/history/${{c.capture_id}}/image`).then(r => r.blob()).then(b => {{
-        document.getElementById(`cap_${{c.capture_id}}`).src = URL.createObjectURL(b);
+      apiFetch(`/api/safety/history/${{encodeURIComponent(c.capture_id)}}/image`).then(r => r.blob()).then(b => {{
+        imgEl.src = URL.createObjectURL(b);
       }}).catch(() => {{}});
     }}
     loadActivityEvents();
